@@ -62,6 +62,10 @@ class AlgorithmConfig:
     controller_retries: int = 0
     answerable_follow_up_policy: str = "normalize_unused"
     full_rankings: bool = True
+    # Stall-aware extension. "none" is the original algorithm. "stop" ends the
+    # loop when a follow-up pass adds no new evidence: the controller would get
+    # the identical prompt again, so the call is skipped (stop_reason no_progress).
+    stall_policy: str = "none"
 
 
 @dataclass
@@ -131,6 +135,8 @@ class Config:
             raise ValueError("Original profile supports explicit NumPy 'linear' percentiles")
         if self.itercomp.answerable_follow_up_policy not in ("strict", "normalize_unused"):
             raise ValueError("answerable_follow_up_policy must be strict or normalize_unused")
+        if self.itercomp.stall_policy not in ("none", "stop"):
+            raise ValueError("stall_policy must be none or stop")
         if self.context.order != "source" or not self.context.separator:
             raise ValueError("Use source ordering and a nonempty separator")
         if self.decomposition.strategy != "spacy_sentencizer":

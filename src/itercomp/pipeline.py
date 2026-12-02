@@ -11,7 +11,7 @@ from .filtering import percentile_filter
 from .prompt_builder import render_paragraphs, render_segments
 from .reader import Reader
 from .relevance import score_evidence
-from .stopping import stop_reason
+from .stopping import NO_PROGRESS, stalled, stop_reason
 from .telemetry import measured, sum_known
 
 
@@ -74,6 +74,17 @@ class CompressionPipeline:
                         threshold, retrieved = percentile_filter(ranked, c.itercomp.percentile, c.itercomp.percentile_method)
                         previous = set(accumulator.ids())
                         accumulated = accumulator.update(retrieved)
+                    if c.itercomp.stall_policy == "stop" and stalled(iteration, accumulated, previous):
+                        # Same evidence as the last judged pass, hence the identical controller
+                        # prompt: skip that redundant call. The final evidence is unchanged and
+                        # the trace ends at the last judged pass; this filter pass is logged here.
+                        key = " ".join(re.findall(r"\w+", current_query.casefold()))
+                        result["stall"] = {"detected_at_iteration": iteration, "query": current_query,
+                                           "repeated_query": key in seen_queries,
+                                           "retrieved_evidence_ids": retrieved, "threshold": threshold,
+                                           **step_times}
+                        result["stop_reason"] = NO_PROGRESS
+                        break
                     context = render_segments(accumulator.segments(), c.context)
                     result["selected_evidence_ids"] = accumulated
                     result["compressed_context"] = context

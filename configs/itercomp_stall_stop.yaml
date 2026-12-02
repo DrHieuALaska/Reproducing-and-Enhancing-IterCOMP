@@ -1,0 +1,6 @@
+# Stall-aware IterCOMP, phase 1: stop when a follow-up pass adds no new evidence.
+# Identical to the default profile otherwise, so the final evidence matches it.
+extends: itercomp_llama_mistral.yaml
+profile: stall-aware extension (stop on no progress); Llama reader and Mistral controller
+itercomp:
+  stall_policy: stop
