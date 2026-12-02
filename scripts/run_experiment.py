@@ -25,6 +25,11 @@ def main(argv=None):
     parser.add_argument("--seed", type=int)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--trace-verbosity", choices=("full", "compact"))
+    parser.add_argument("--stall-policy", choices=("none", "stop", "explore"),
+                        help="stall-aware extension; overrides itercomp.stall_policy")
+    parser.add_argument("--explore-top-m", type=int, help="overrides itercomp.explore_top_m")
+    parser.add_argument("--percentile", type=float,
+                        help="overrides itercomp.percentile (e.g. a matched-ratio control run)")
     for component in ("embedding", "controller", "reader"):
         parser.add_argument(f"--{component}-device")
         parser.add_argument(f"--{component}-model")
@@ -39,6 +44,10 @@ def main(argv=None):
                 overrides.setdefault(component, {})[key] = value
     if args.trace_verbosity:
         overrides["itercomp"] = {"full_rankings": args.trace_verbosity == "full"}
+    for flag, key in (("stall_policy", "stall_policy"), ("explore_top_m", "explore_top_m"), ("percentile", "percentile")):
+        value = getattr(args, flag)
+        if value is not None:
+            overrides.setdefault("itercomp", {})[key] = value
     config = load_config(args.config, overrides)
     sample_ids = None
     if args.sample_ids:

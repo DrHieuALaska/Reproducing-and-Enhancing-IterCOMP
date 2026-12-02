@@ -65,7 +65,10 @@ class AlgorithmConfig:
     # Stall-aware extension. "none" is the original algorithm. "stop" ends the
     # loop when a follow-up pass adds no new evidence: the controller would get
     # the identical prompt again, so the call is skipped (stop_reason no_progress).
+    # "explore" instead adds the explore_top_m best-ranked sentences for the
+    # current query that are not selected yet, then asks the controller.
     stall_policy: str = "none"
+    explore_top_m: int = 2
 
 
 @dataclass
@@ -135,8 +138,9 @@ class Config:
             raise ValueError("Original profile supports explicit NumPy 'linear' percentiles")
         if self.itercomp.answerable_follow_up_policy not in ("strict", "normalize_unused"):
             raise ValueError("answerable_follow_up_policy must be strict or normalize_unused")
-        if self.itercomp.stall_policy not in ("none", "stop"):
-            raise ValueError("stall_policy must be none or stop")
+        if self.itercomp.stall_policy not in ("none", "stop", "explore"):
+            raise ValueError("stall_policy must be none, stop or explore")
+        positive_int(self.itercomp.explore_top_m, "explore_top_m")
         if self.context.order != "source" or not self.context.separator:
             raise ValueError("Use source ordering and a nonempty separator")
         if self.decomposition.strategy != "spacy_sentencizer":

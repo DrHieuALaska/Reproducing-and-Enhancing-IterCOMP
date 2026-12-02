@@ -7,7 +7,7 @@ import traceback
 from .accumulation import EvidenceAccumulator
 from .controller import Controller
 from .decomposition import SentenceDecomposer
-from .filtering import percentile_filter
+from .filtering import percentile_filter, top_unselected
 from .prompt_builder import render_paragraphs, render_segments
 from .reader import Reader
 from .relevance import score_evidence
@@ -74,17 +74,29 @@ class CompressionPipeline:
                         threshold, retrieved = percentile_filter(ranked, c.itercomp.percentile, c.itercomp.percentile_method)
                         previous = set(accumulator.ids())
                         accumulated = accumulator.update(retrieved)
-                    if c.itercomp.stall_policy == "stop" and stalled(iteration, accumulated, previous):
+                    explored = None
+                    if c.itercomp.stall_policy != "none" and stalled(iteration, accumulated, previous):
                         # Same evidence as the last judged pass, hence the identical controller
-                        # prompt: skip that redundant call. The final evidence is unchanged and
-                        # the trace ends at the last judged pass; this filter pass is logged here.
-                        key = " ".join(re.findall(r"\w+", current_query.casefold()))
-                        result["stall"] = {"detected_at_iteration": iteration, "query": current_query,
-                                           "repeated_query": key in seen_queries,
-                                           "retrieved_evidence_ids": retrieved, "threshold": threshold,
-                                           **step_times}
-                        result["stop_reason"] = NO_PROGRESS
-                        break
+                        # prompt. "stop" skips that redundant call. "explore" adds the best-ranked
+                        # unselected sentences for this query first; with nothing left to add it
+                        # stops the same way. A stop ends the trace at the last judged pass and
+                        # logs this filter pass under "stall".
+                        if c.itercomp.stall_policy == "explore":
+                            explored = top_unselected(ranked, accumulated, c.itercomp.explore_top_m)
+                        if not explored:
+                            key = " ".join(re.findall(r"\w+", current_query.casefold()))
+                            result["stall"] = {"detected_at_iteration": iteration, "query": current_query,
+                                               "repeated_query": key in seen_queries,
+                                               "retrieved_evidence_ids": retrieved, "threshold": threshold,
+                                               **step_times}
+                            if c.itercomp.stall_policy == "explore":
+                                result["stall"]["candidate_pool_exhausted"] = True
+                            result["stop_reason"] = NO_PROGRESS
+                            break
+                        percentile_retrieved = retrieved
+                        retrieved = retrieved + explored
+                        accumulated = accumulator.update(explored)
+                        result["explore_passes"] = result.get("explore_passes", 0) + 1
                     context = render_segments(accumulator.segments(), c.context)
                     result["selected_evidence_ids"] = accumulated
                     result["compressed_context"] = context
@@ -117,6 +129,9 @@ class CompressionPipeline:
                             "controller_seconds": sum(v["latency_seconds"] for v in calls),
                             "controller_context_tokens": self.controller.backend.count_text(context),
                             **step_times}
+                    if explored:
+                        step.update(stall_action="explore", explored_evidence_ids=explored,
+                                    percentile_retrieved_evidence_ids=percentile_retrieved)
                     if c.itercomp.full_rankings:
                         step.update(ranking_complete=True, ranked_evidence=[asdict(s) for s in ranked])
                     trace.append(step)

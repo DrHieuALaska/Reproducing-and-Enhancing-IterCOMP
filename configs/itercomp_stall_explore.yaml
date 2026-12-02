@@ -1,0 +1,9 @@
+# Stall-aware IterCOMP, phase 2: when a follow-up pass adds no new evidence,
+# add the explore_top_m best-ranked unselected sentences for the current query,
+# then ask the controller. Stops with no_progress only when nothing is left.
+# Choose explore_top_m on the calibration split (CLI: --explore-top-m 1|2|3).
+extends: itercomp_llama_mistral.yaml
+profile: stall-aware extension (explore on no progress); Llama reader and Mistral controller
+itercomp:
+  stall_policy: explore
+  explore_top_m: 2

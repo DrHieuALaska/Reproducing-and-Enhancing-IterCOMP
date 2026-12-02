@@ -48,7 +48,7 @@ class StallPolicyTests(unittest.TestCase):
         self.assertEqual(stop.itercomp.stall_policy, "stop")
         self.assertEqual(stop.controller.model_id, "mistralai/Mistral-7B-Instruct-v0.3")
         with self.assertRaises(ValueError):
-            config_from_dict({"itercomp": {"stall_policy": "explore"}})
+            config_from_dict({"itercomp": {"stall_policy": "retry"}})
 
     def test_stop_skips_redundant_calls_and_keeps_final_evidence(self):
         original, original_backend = compress(config(), [STALL_REPLY] * 5)
