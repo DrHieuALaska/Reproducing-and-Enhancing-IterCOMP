@@ -1,63 +1,364 @@
 {
-  "description": "Stall-aware IterCOMP phase 1 (stall_policy=stop), replayed offline from the saved dev traces with scripts/replay_stall.py; scored with benchmark.py evaluate.",
-  "source_archive": "itercomp_reader_revised_dev_export.zip",
-  "source_archive_sha256": "b059247afb857a94129d71910c544e9201507c75f276526a7c46bd9d656b01e2",
-  "source_predictions": "readers/itercomp_no_abstention_instruction/predictions.jsonl",
-  "source_predictions_sha256": "3e6f29cce9c15e0030e63aa85516ed532d9b9068e424bce16203a3ef66df593b",
-  "reader_prompt": "no_abstention_instruction (revised); EM/F1 are unchanged for any reader prompt because the compressed contexts are identical",
-  "replay_status_counts": {
-    "stalled": 1777,
-    "no_stall": 638,
-    "error": 2
-  },
-  "stalled_replies_matching_previous": [
-    1777,
-    1777
-  ],
-  "context_would_change_ids": [],
-  "stop_reasons_before": {
-    "answerable": 502,
-    "error": 2,
-    "max_iterations": 1913
-  },
-  "stop_reasons_after": {
-    "answerable": 502,
-    "error": 2,
-    "max_iterations": 136,
-    "no_progress": 1777
-  },
-  "overall": {
-    "original": {
-      "answer_em": 0.20314439387670666,
-      "answer_f1": 0.3033217810536317,
-      "support_f1": 0.39220096522415876,
-      "all_support_recovered": 0.5167563094745552,
-      "compression_ratio": 0.18330444446377153,
-      "iterations": 4.237070748862226,
-      "llm_calls": 5.237070748862226,
-      "controller_input_tokens": 2870.6698386429457,
-      "controller_output_tokens": 161.05295821266031,
-      "reader_input_tokens": 474.44517997517585,
-      "reader_output_tokens": 11.822507240380638,
-      "total_llm_tokens": 3517.9904840711624,
-      "compression_seconds": 14.214488855721978,
-      "total_seconds": 15.617149053208944
+  "description": "Stall-aware IterCOMP phase 1 (stall_policy=stop), replayed offline from saved dev traces (2,417 questions) with scripts/replay_stall.py and scored with benchmark.py evaluate.",
+  "main_baseline": "original reader prompt (with the INSUFFICIENT_INFORMATION abstention instruction); team decision 2026-12-02. The revised prompt lets the reader guess on an all-answerable dataset and is reported only as a reference.",
+  "original_reader_prompt": {
+    "source_archive": "itercomp_runs_export_evaluation.zip",
+    "source_archive_sha256": "c0d1e8107936bc8786aab58ea5e8b584732f50361d60e6d50e318fdb0fddfc09",
+    "source_predictions": "evaluation_itercomp_itercomp_llama_mistral_full/predictions.jsonl",
+    "source_predictions_sha256": "52efdce55af0c50344560b15bf9c8b5ab1812d57d785ed414069c221a6e5afb2",
+    "replay_status_counts": {
+      "stalled": 1777,
+      "no_stall": 638,
+      "error": 2
     },
-    "stop": {
-      "answer_em": 0.20314439387670666,
-      "answer_f1": 0.3033217810536317,
-      "support_f1": 0.39220096522415876,
-      "all_support_recovered": 0.5167563094745552,
-      "compression_ratio": 0.18330444446377153,
-      "iterations": 2.4567645841952834,
-      "llm_calls": 3.4567645841952834,
-      "controller_input_tokens": 1633.235829540753,
-      "controller_output_tokens": 92.20438560198593,
-      "reader_input_tokens": 474.44517997517585,
-      "reader_output_tokens": 11.822507240380638,
-      "total_llm_tokens": 2211.7079023582955,
-      "compression_seconds": 8.248133609064517,
-      "total_seconds": 9.650793806551485
+    "stalled_replies_matching_previous": [
+      1777,
+      1777
+    ],
+    "context_would_change_ids": [],
+    "per_question_em_f1_identical": [
+      2417,
+      2417
+    ],
+    "stop_reasons_before": {
+      "answerable": 502,
+      "error": 2,
+      "max_iterations": 1913
+    },
+    "stop_reasons_after": {
+      "answerable": 502,
+      "error": 2,
+      "max_iterations": 136,
+      "no_progress": 1777
+    },
+    "overall": {
+      "original": {
+        "answer_em": 0.1278444352503103,
+        "answer_f1": 0.1780278904177069,
+        "support_f1": 0.39220096522415876,
+        "all_support_recovered": 0.5167563094745552,
+        "compression_ratio": 0.18330444446377153,
+        "iterations": 4.237070748862226,
+        "llm_calls": 5.237070748862226,
+        "controller_input_tokens": 2870.6698386429457,
+        "controller_output_tokens": 161.05295821266031,
+        "reader_input_tokens": 487.4344228382292,
+        "reader_output_tokens": 5.298303682250724,
+        "total_llm_tokens": 3524.455523376086,
+        "compression_seconds": 14.214488855721978,
+        "total_seconds": 15.148412086439432
+      },
+      "stop": {
+        "answer_em": 0.1278444352503103,
+        "answer_f1": 0.1780278904177069,
+        "support_f1": 0.39220096522415876,
+        "all_support_recovered": 0.5167563094745552,
+        "compression_ratio": 0.18330444446377153,
+        "iterations": 2.4567645841952834,
+        "llm_calls": 3.4567645841952834,
+        "controller_input_tokens": 1633.235829540753,
+        "controller_output_tokens": 92.20438560198593,
+        "reader_input_tokens": 487.4344228382292,
+        "reader_output_tokens": 5.298303682250724,
+        "total_llm_tokens": 2218.172941663219,
+        "compression_seconds": 8.248133609064517,
+        "total_seconds": 9.182056839781971
+      }
+    },
+    "by_hop": {
+      "2": {
+        "original": {
+          "answer_em": 0.1733226837060703,
+          "answer_f1": 0.23378505562940677,
+          "support_f1": 0.35269682029219707,
+          "all_support_recovered": 0.6269968051118211,
+          "compression_ratio": 0.17279111757599586,
+          "iterations": 3.9936102236421727,
+          "llm_calls": 4.993610223642173,
+          "controller_input_tokens": 2543.781948881789,
+          "controller_output_tokens": 143.65255591054313,
+          "reader_input_tokens": 442.80271565495207,
+          "reader_output_tokens": 5.442492012779553,
+          "total_llm_tokens": 3135.679712460064,
+          "compression_seconds": 12.620270963734024,
+          "total_seconds": 13.526427616555965
+        },
+        "stop": {
+          "answer_em": 0.1733226837060703,
+          "answer_f1": 0.23378505562940677,
+          "support_f1": 0.35269682029219707,
+          "all_support_recovered": 0.6269968051118211,
+          "compression_ratio": 0.17279111757599586,
+          "iterations": 2.253993610223642,
+          "llm_calls": 3.253993610223642,
+          "controller_input_tokens": 1407.0686900958467,
+          "controller_output_tokens": 79.58067092651757,
+          "reader_input_tokens": 442.80271565495207,
+          "reader_output_tokens": 5.442492012779553,
+          "total_llm_tokens": 1934.8945686900959,
+          "compression_seconds": 7.110368963404114,
+          "total_seconds": 8.016525616226058
+        }
+      },
+      "3": {
+        "original": {
+          "answer_em": 0.09473684210526316,
+          "answer_f1": 0.13810578224664913,
+          "support_f1": 0.4402406587017349,
+          "all_support_recovered": 0.4710526315789474,
+          "compression_ratio": 0.19380957069496457,
+          "iterations": 4.397368421052631,
+          "llm_calls": 5.397368421052631,
+          "controller_input_tokens": 3187.6276315789473,
+          "controller_output_tokens": 175.1263157894737,
+          "reader_input_tokens": 535.4421052631579,
+          "reader_output_tokens": 5.234210526315789,
+          "total_llm_tokens": 3903.430263157895,
+          "compression_seconds": 15.70252037420527,
+          "total_seconds": 16.672798349181548
+        },
+        "stop": {
+          "answer_em": 0.09473684210526316,
+          "answer_f1": 0.13810578224664913,
+          "support_f1": 0.4402406587017349,
+          "all_support_recovered": 0.4710526315789474,
+          "compression_ratio": 0.19380957069496457,
+          "iterations": 2.586842105263158,
+          "llm_calls": 3.586842105263158,
+          "controller_input_tokens": 1834.292105263158,
+          "controller_output_tokens": 101.66184210526316,
+          "reader_input_tokens": 535.4421052631579,
+          "reader_output_tokens": 5.234210526315789,
+          "total_llm_tokens": 2476.6302631578947,
+          "compression_seconds": 9.224563483231469,
+          "total_seconds": 10.194841458207748
+        }
+      },
+      "4": {
+        "original": {
+          "answer_em": 0.04938271604938271,
+          "answer_f1": 0.08057809131883206,
+          "support_f1": 0.4241738600682529,
+          "all_support_recovered": 0.2617283950617284,
+          "compression_ratio": 0.19609157860645898,
+          "iterations": 4.688888888888889,
+          "llm_calls": 5.688888888888889,
+          "controller_input_tokens": 3286.4123456790126,
+          "controller_output_tokens": 188.43456790123457,
+          "reader_input_tokens": 535.3185185185185,
+          "reader_output_tokens": 4.972839506172839,
+          "total_llm_tokens": 4015.1382716049384,
+          "compression_seconds": 16.350431687133373,
+          "total_seconds": 17.301970102760645
+        },
+        "stop": {
+          "answer_em": 0.04938271604938271,
+          "answer_f1": 0.08057809131883206,
+          "support_f1": 0.4241738600682529,
+          "all_support_recovered": 0.2617283950617284,
+          "compression_ratio": 0.19609157860645898,
+          "iterations": 2.8395061728395063,
+          "llm_calls": 3.8395061728395063,
+          "controller_input_tokens": 1955.1086419753087,
+          "controller_output_tokens": 113.48148148148148,
+          "reader_input_tokens": 535.3185185185185,
+          "reader_output_tokens": 4.972839506172839,
+          "total_llm_tokens": 2608.8814814814814,
+          "compression_seconds": 9.933058626348316,
+          "total_seconds": 10.884597041975589
+        }
+      }
+    },
+    "relative_change": {
+      "iterations": -0.42017381115125474,
+      "controller_llm_calls": -0.420091769989261,
+      "controller_input_tokens": -0.4310610688992246,
+      "controller_output_tokens": -0.4274902701244654,
+      "compression_seconds": -0.41973758657214977,
+      "reader_input_tokens": 0.0,
+      "reader_output_tokens": 0.0,
+      "llm_calls": -0.3399431189761416,
+      "total_llm_tokens": -0.3706338675715718
+    }
+  },
+  "revised_reader_prompt_reference": {
+    "source_archive": "itercomp_reader_revised_dev_export.zip",
+    "source_archive_sha256": "b059247afb857a94129d71910c544e9201507c75f276526a7c46bd9d656b01e2",
+    "source_predictions": "readers/itercomp_no_abstention_instruction/predictions.jsonl",
+    "source_predictions_sha256": "3e6f29cce9c15e0030e63aa85516ed532d9b9068e424bce16203a3ef66df593b",
+    "replay_status_counts": {
+      "stalled": 1777,
+      "no_stall": 638,
+      "error": 2
+    },
+    "stalled_replies_matching_previous": [
+      1777,
+      1777
+    ],
+    "context_would_change_ids": [],
+    "per_question_em_f1_identical": [
+      2417,
+      2417
+    ],
+    "stop_reasons_before": {
+      "answerable": 502,
+      "error": 2,
+      "max_iterations": 1913
+    },
+    "stop_reasons_after": {
+      "answerable": 502,
+      "error": 2,
+      "max_iterations": 136,
+      "no_progress": 1777
+    },
+    "overall": {
+      "original": {
+        "answer_em": 0.20314439387670666,
+        "answer_f1": 0.3033217810536317,
+        "support_f1": 0.39220096522415876,
+        "all_support_recovered": 0.5167563094745552,
+        "compression_ratio": 0.18330444446377153,
+        "iterations": 4.237070748862226,
+        "llm_calls": 5.237070748862226,
+        "controller_input_tokens": 2870.6698386429457,
+        "controller_output_tokens": 161.05295821266031,
+        "reader_input_tokens": 474.44517997517585,
+        "reader_output_tokens": 11.822507240380638,
+        "total_llm_tokens": 3517.9904840711624,
+        "compression_seconds": 14.214488855721978,
+        "total_seconds": 15.617149053208944
+      },
+      "stop": {
+        "answer_em": 0.20314439387670666,
+        "answer_f1": 0.3033217810536317,
+        "support_f1": 0.39220096522415876,
+        "all_support_recovered": 0.5167563094745552,
+        "compression_ratio": 0.18330444446377153,
+        "iterations": 2.4567645841952834,
+        "llm_calls": 3.4567645841952834,
+        "controller_input_tokens": 1633.235829540753,
+        "controller_output_tokens": 92.20438560198593,
+        "reader_input_tokens": 474.44517997517585,
+        "reader_output_tokens": 11.822507240380638,
+        "total_llm_tokens": 2211.7079023582955,
+        "compression_seconds": 8.248133609064517,
+        "total_seconds": 9.650793806551485
+      }
+    },
+    "by_hop": {
+      "2": {
+        "original": {
+          "answer_em": 0.22284345047923323,
+          "answer_f1": 0.3290905981878324,
+          "support_f1": 0.35269682029219707,
+          "all_support_recovered": 0.6269968051118211,
+          "compression_ratio": 0.17279111757599586,
+          "iterations": 3.9936102236421727,
+          "llm_calls": 4.993610223642173,
+          "controller_input_tokens": 2543.781948881789,
+          "controller_output_tokens": 143.65255591054313,
+          "reader_input_tokens": 429.823482428115,
+          "reader_output_tokens": 10.30591054313099,
+          "total_llm_tokens": 3127.563897763578,
+          "compression_seconds": 12.620270963734024,
+          "total_seconds": 13.875728436351435
+        },
+        "stop": {
+          "answer_em": 0.22284345047923323,
+          "answer_f1": 0.3290905981878324,
+          "support_f1": 0.35269682029219707,
+          "all_support_recovered": 0.6269968051118211,
+          "compression_ratio": 0.17279111757599586,
+          "iterations": 2.253993610223642,
+          "llm_calls": 3.253993610223642,
+          "controller_input_tokens": 1407.0686900958467,
+          "controller_output_tokens": 79.58067092651757,
+          "reader_input_tokens": 429.823482428115,
+          "reader_output_tokens": 10.30591054313099,
+          "total_llm_tokens": 1926.7787539936103,
+          "compression_seconds": 7.110368963404114,
+          "total_seconds": 8.365826436021527
+        }
+      },
+      "3": {
+        "original": {
+          "answer_em": 0.20526315789473684,
+          "answer_f1": 0.2990876327271318,
+          "support_f1": 0.4402406587017349,
+          "all_support_recovered": 0.4710526315789474,
+          "compression_ratio": 0.19380957069496457,
+          "iterations": 4.397368421052631,
+          "llm_calls": 5.397368421052631,
+          "controller_input_tokens": 3187.6276315789473,
+          "controller_output_tokens": 175.1263157894737,
+          "reader_input_tokens": 522.4421052631579,
+          "reader_output_tokens": 13.330263157894738,
+          "total_llm_tokens": 3898.5263157894738,
+          "compression_seconds": 15.70252037420527,
+          "total_seconds": 17.25694387607501
+        },
+        "stop": {
+          "answer_em": 0.20526315789473684,
+          "answer_f1": 0.2990876327271318,
+          "support_f1": 0.4402406587017349,
+          "all_support_recovered": 0.4710526315789474,
+          "compression_ratio": 0.19380957069496457,
+          "iterations": 2.586842105263158,
+          "llm_calls": 3.586842105263158,
+          "controller_input_tokens": 1834.292105263158,
+          "controller_output_tokens": 101.66184210526316,
+          "reader_input_tokens": 522.4421052631579,
+          "reader_output_tokens": 13.330263157894738,
+          "total_llm_tokens": 2471.7263157894736,
+          "compression_seconds": 9.224563483231469,
+          "total_seconds": 10.778986985101213
+        }
+      },
+      "4": {
+        "original": {
+          "answer_em": 0.1382716049382716,
+          "answer_f1": 0.23160670371071987,
+          "support_f1": 0.4241738600682529,
+          "all_support_recovered": 0.2617283950617284,
+          "compression_ratio": 0.19609157860645898,
+          "iterations": 4.688888888888889,
+          "llm_calls": 5.688888888888889,
+          "controller_input_tokens": 3286.4123456790126,
+          "controller_output_tokens": 188.43456790123457,
+          "reader_input_tokens": 522.3185185185185,
+          "reader_output_tokens": 13.681481481481482,
+          "total_llm_tokens": 4010.846913580247,
+          "compression_seconds": 16.350431687133373,
+          "total_seconds": 17.92335781105437
+        },
+        "stop": {
+          "answer_em": 0.1382716049382716,
+          "answer_f1": 0.23160670371071987,
+          "support_f1": 0.4241738600682529,
+          "all_support_recovered": 0.2617283950617284,
+          "compression_ratio": 0.19609157860645898,
+          "iterations": 2.8395061728395063,
+          "llm_calls": 3.8395061728395063,
+          "controller_input_tokens": 1955.1086419753087,
+          "controller_output_tokens": 113.48148148148148,
+          "reader_input_tokens": 522.3185185185185,
+          "reader_output_tokens": 13.681481481481482,
+          "total_llm_tokens": 2604.59012345679,
+          "compression_seconds": 9.933058626348316,
+          "total_seconds": 11.505984750269313
+        }
+      }
+    },
+    "relative_change": {
+      "iterations": -0.42017381115125474,
+      "controller_llm_calls": -0.420091769989261,
+      "controller_input_tokens": -0.4310610688992246,
+      "controller_output_tokens": -0.4274902701244654,
+      "compression_seconds": -0.41973758657214977,
+      "reader_input_tokens": 0.0,
+      "reader_output_tokens": 0.0,
+      "llm_calls": -0.3399431189761416,
+      "total_llm_tokens": -0.3713149844001805
     },
     "raw_documents_same_reader": {
       "answer_em": 0.15142738932561026,
@@ -76,148 +377,13 @@
       "total_seconds": 3.5714280303466936
     }
   },
-  "by_hop": {
-    "2": {
-      "original": {
-        "answer_em": 0.22284345047923323,
-        "answer_f1": 0.3290905981878324,
-        "support_f1": 0.35269682029219707,
-        "all_support_recovered": 0.6269968051118211,
-        "compression_ratio": 0.17279111757599586,
-        "iterations": 3.9936102236421727,
-        "llm_calls": 4.993610223642173,
-        "controller_input_tokens": 2543.781948881789,
-        "controller_output_tokens": 143.65255591054313,
-        "reader_input_tokens": 429.823482428115,
-        "reader_output_tokens": 10.30591054313099,
-        "total_llm_tokens": 3127.563897763578,
-        "compression_seconds": 12.620270963734024,
-        "total_seconds": 13.875728436351435
-      },
-      "stop": {
-        "answer_em": 0.22284345047923323,
-        "answer_f1": 0.3290905981878324,
-        "support_f1": 0.35269682029219707,
-        "all_support_recovered": 0.6269968051118211,
-        "compression_ratio": 0.17279111757599586,
-        "iterations": 2.253993610223642,
-        "llm_calls": 3.253993610223642,
-        "controller_input_tokens": 1407.0686900958467,
-        "controller_output_tokens": 79.58067092651757,
-        "reader_input_tokens": 429.823482428115,
-        "reader_output_tokens": 10.30591054313099,
-        "total_llm_tokens": 1926.7787539936103,
-        "compression_seconds": 7.110368963404114,
-        "total_seconds": 8.365826436021527
-      }
-    },
-    "3": {
-      "original": {
-        "answer_em": 0.20526315789473684,
-        "answer_f1": 0.2990876327271318,
-        "support_f1": 0.4402406587017349,
-        "all_support_recovered": 0.4710526315789474,
-        "compression_ratio": 0.19380957069496457,
-        "iterations": 4.397368421052631,
-        "llm_calls": 5.397368421052631,
-        "controller_input_tokens": 3187.6276315789473,
-        "controller_output_tokens": 175.1263157894737,
-        "reader_input_tokens": 522.4421052631579,
-        "reader_output_tokens": 13.330263157894738,
-        "total_llm_tokens": 3898.5263157894738,
-        "compression_seconds": 15.70252037420527,
-        "total_seconds": 17.25694387607501
-      },
-      "stop": {
-        "answer_em": 0.20526315789473684,
-        "answer_f1": 0.2990876327271318,
-        "support_f1": 0.4402406587017349,
-        "all_support_recovered": 0.4710526315789474,
-        "compression_ratio": 0.19380957069496457,
-        "iterations": 2.586842105263158,
-        "llm_calls": 3.586842105263158,
-        "controller_input_tokens": 1834.292105263158,
-        "controller_output_tokens": 101.66184210526316,
-        "reader_input_tokens": 522.4421052631579,
-        "reader_output_tokens": 13.330263157894738,
-        "total_llm_tokens": 2471.7263157894736,
-        "compression_seconds": 9.224563483231469,
-        "total_seconds": 10.778986985101213
-      }
-    },
-    "4": {
-      "original": {
-        "answer_em": 0.1382716049382716,
-        "answer_f1": 0.23160670371071987,
-        "support_f1": 0.4241738600682529,
-        "all_support_recovered": 0.2617283950617284,
-        "compression_ratio": 0.19609157860645898,
-        "iterations": 4.688888888888889,
-        "llm_calls": 5.688888888888889,
-        "controller_input_tokens": 3286.4123456790126,
-        "controller_output_tokens": 188.43456790123457,
-        "reader_input_tokens": 522.3185185185185,
-        "reader_output_tokens": 13.681481481481482,
-        "total_llm_tokens": 4010.846913580247,
-        "compression_seconds": 16.350431687133373,
-        "total_seconds": 17.92335781105437
-      },
-      "stop": {
-        "answer_em": 0.1382716049382716,
-        "answer_f1": 0.23160670371071987,
-        "support_f1": 0.4241738600682529,
-        "all_support_recovered": 0.2617283950617284,
-        "compression_ratio": 0.19609157860645898,
-        "iterations": 2.8395061728395063,
-        "llm_calls": 3.8395061728395063,
-        "controller_input_tokens": 1955.1086419753087,
-        "controller_output_tokens": 113.48148148148148,
-        "reader_input_tokens": 522.3185185185185,
-        "reader_output_tokens": 13.681481481481482,
-        "total_llm_tokens": 2604.59012345679,
-        "compression_seconds": 9.933058626348316,
-        "total_seconds": 11.505984750269313
-      }
-    }
-  },
-  "totals": {
-    "before": {
-      "iterations": 10241,
-      "controller_llm_calls": 10243,
-      "controller_input_tokens": 6938409,
-      "controller_output_tokens": 389265,
-      "compression_seconds": 34356.41956428002,
-      "reader_input_tokens": 1146734,
-      "reader_output_tokens": 28575,
-      "llm_calls": 12658,
-      "total_llm_tokens": 8502983
-    },
-    "after": {
-      "iterations": 5938,
-      "controller_llm_calls": 5940,
-      "controller_input_tokens": 3947531,
-      "controller_output_tokens": 222858,
-      "compression_seconds": 19935.738933108936,
-      "reader_input_tokens": 1146734,
-      "reader_output_tokens": 28575,
-      "llm_calls": 8355,
-      "total_llm_tokens": 5345698
-    }
-  },
-  "relative_change": {
-    "iterations": -0.42017381115125474,
-    "controller_llm_calls": -0.420091769989261,
-    "controller_input_tokens": -0.4310610688992246,
-    "controller_output_tokens": -0.4274902701244654,
-    "compression_seconds": -0.41973758657214977,
-    "reader_input_tokens": 0.0,
-    "reader_output_tokens": 0.0,
-    "llm_calls": -0.3399431189761416,
-    "total_llm_tokens": -0.3713149844001805
+  "raw_documents_original_prompt_total_llm_tokens_estimate": {
+    "value": 2341.0,
+    "note": "Raw Documents was not run on dev with the original prompt. Estimate = revised-prompt Raw reader input + the measured instruction-length difference (12.99 tokens) + ~5.13 output tokens (Raw, original prompt, calibration split)."
   },
   "notes": [
-    "compression_seconds after replay is an estimate: saved per-pass controller wall time and skipped query encoding/filter time are subtracted.",
-    "Per-sample means include the 2 failed samples, which are unchanged.",
-    "Raw Documents uses the same revised reader and has no controller calls."
+    "Both runs share the same compression artifact: all 2,417 compressed contexts and per-iteration controller contexts are identical, so the stop policy is independent of the reader prompt.",
+    "compression_seconds after replay is an estimate from saved per-pass timings; a real stop-policy run measures it directly.",
+    "Per-question means include the 2 failed samples, which are unchanged."
   ]
 }
