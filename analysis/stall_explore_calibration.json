@@ -1,0 +1,364 @@
+{
+  "source": {
+    "archive": "stall_sweep_export.zip",
+    "archive_sha256": "d408ea9f40dad31ce4542e3f6ba545b43b8ef7905f3a4febc03a9deb797e7193",
+    "repo_commit": "d44142477ddfeec20c1ad15d625236347ac61cb2",
+    "split": "calibration (150)",
+    "gpus": "2x Tesla T4",
+    "reader_prompt": "original (main baseline)",
+    "baseline": "archived itercomp_current from analysis/reader_calibration_audit/per_question.csv (stall_policy=none)"
+  },
+  "sweep_summary": [
+    {
+      "run": "explore_m1",
+      "n": 150,
+      "answer_em": 0.11333333333333333,
+      "answer_f1": 0.14592592592592593,
+      "support_f1": 0.37714587608240857,
+      "all_support_recovered": 0.47333333333333333,
+      "compression_ratio": 0.22470057280241038,
+      "iterations": 4.426666666666667,
+      "llm_calls": 5.426666666666667,
+      "total_llm_tokens": 3923.3733333333334,
+      "compressed_context_tokens": 503.24,
+      "compression_seconds": 15.05477525786665,
+      "abstention_rate": 0.6933333333333334,
+      "errors": 0,
+      "mean_explore_passes": 1.6133333333333333,
+      "samples_explored": 112,
+      "stop_reasons": {
+        "max_iterations": 124,
+        "answerable": 26
+      }
+    },
+    {
+      "run": "explore_m2",
+      "n": 150,
+      "answer_em": 0.10666666666666667,
+      "answer_f1": 0.14414814814814816,
+      "support_f1": 0.36500883361564473,
+      "all_support_recovered": 0.5066666666666667,
+      "compression_ratio": 0.24852964463515057,
+      "iterations": 4.433333333333334,
+      "llm_calls": 5.433333333333334,
+      "total_llm_tokens": 4086.9333333333334,
+      "compressed_context_tokens": 553.1466666666666,
+      "compression_seconds": 15.508435112273343,
+      "abstention_rate": 0.7066666666666667,
+      "errors": 0,
+      "mean_explore_passes": 1.6333333333333333,
+      "samples_explored": 112,
+      "stop_reasons": {
+        "max_iterations": 122,
+        "answerable": 28
+      }
+    },
+    {
+      "run": "explore_m3",
+      "n": 150,
+      "answer_em": 0.1,
+      "answer_f1": 0.13192592592592592,
+      "support_f1": 0.36041003996576754,
+      "all_support_recovered": 0.56,
+      "compression_ratio": 0.2740763948746042,
+      "iterations": 4.42,
+      "llm_calls": 5.42,
+      "total_llm_tokens": 4248.8133333333335,
+      "compressed_context_tokens": 606.0266666666666,
+      "compression_seconds": 15.319316755639957,
+      "abstention_rate": 0.7133333333333334,
+      "errors": 0,
+      "mean_explore_passes": 1.6,
+      "samples_explored": 112,
+      "stop_reasons": {
+        "max_iterations": 116,
+        "answerable": 34
+      }
+    }
+  ],
+  "paired_analysis": {
+    "baseline": {
+      "n": 150,
+      "em": 10.0,
+      "f1": 13.962962962962965,
+      "gold": 59,
+      "abst": 106,
+      "ratio": 0.1950021308311713,
+      "ctx": 439.46666666666664,
+      "by_hop": {
+        "2": {
+          "n": 50,
+          "em": 20.0,
+          "f1": 25.06666666666667,
+          "gold": 29,
+          "abst": 26,
+          "ratio": 0.1850414556064721,
+          "ctx": 388.54
+        },
+        "3": {
+          "n": 50,
+          "em": 8.0,
+          "f1": 11.222222222222221,
+          "gold": 17,
+          "abst": 39,
+          "ratio": 0.19050767249155276,
+          "ctx": 427.72
+        },
+        "4": {
+          "n": 50,
+          "em": 2.0,
+          "f1": 5.6,
+          "gold": 13,
+          "abst": 41,
+          "ratio": 0.2094572643954889,
+          "ctx": 502.14
+        }
+      }
+    },
+    "runs": {
+      "explore_m1": {
+        "n": 150,
+        "em": 11.333333333333334,
+        "f1": 14.592592592592593,
+        "gold": 71,
+        "abst": 104,
+        "ratio": 0.22470057280241038,
+        "ctx": 503.24,
+        "tokens": 3923.3733333333334,
+        "iterations": 4.426666666666667,
+        "samples_explored": 112,
+        "stop_reasons": {
+          "max_iterations": 124,
+          "answerable": 26
+        },
+        "by_hop": {
+          "2": {
+            "n": 50,
+            "em": 22.0,
+            "f1": 25.4,
+            "gold": 32,
+            "abst": 25,
+            "ratio": 0.21677862601457323,
+            "ctx": 451.16
+          },
+          "3": {
+            "n": 50,
+            "em": 6.0,
+            "f1": 8.777777777777779,
+            "gold": 22,
+            "abst": 40,
+            "ratio": 0.22001866360975536,
+            "ctx": 494.78
+          },
+          "4": {
+            "n": 50,
+            "em": 6.0,
+            "f1": 9.6,
+            "gold": 17,
+            "abst": 39,
+            "ratio": 0.23730442878290264,
+            "ctx": 563.78
+          }
+        },
+        "paired_vs_baseline": {
+          "em": {
+            "delta": 1.3333333333333333,
+            "ci95": [
+              -2.0,
+              4.666666666666667
+            ],
+            "p_le_0": 0.2686,
+            "better": 4,
+            "worse": 2
+          },
+          "f1": {
+            "delta": 0.6296296296296298,
+            "ci95": [
+              -2.5555555555555562,
+              4.148148148148148
+            ],
+            "p_le_0": 0.3634,
+            "better": 4,
+            "worse": 5
+          },
+          "gold_gained": 12,
+          "gold_lost": 0,
+          "abst_new": 6,
+          "abst_resolved": 8,
+          "gold_gained_then_em": 2,
+          "gold_gained_then_abstain": 8,
+          "gold_both_em": [
+            11.0,
+            11.0
+          ],
+          "unchanged_context_explored0": 38,
+          "em_flips_in_unexplored": 0
+        }
+      },
+      "explore_m2": {
+        "n": 150,
+        "em": 10.666666666666666,
+        "f1": 14.414814814814815,
+        "gold": 76,
+        "abst": 106,
+        "ratio": 0.2485296446351504,
+        "ctx": 553.1466666666666,
+        "tokens": 4086.9333333333334,
+        "iterations": 4.433333333333334,
+        "samples_explored": 112,
+        "stop_reasons": {
+          "max_iterations": 122,
+          "answerable": 28
+        },
+        "by_hop": {
+          "2": {
+            "n": 50,
+            "em": 22.0,
+            "f1": 26.06666666666667,
+            "gold": 34,
+            "abst": 28,
+            "ratio": 0.2411429497067962,
+            "ctx": 498.38
+          },
+          "3": {
+            "n": 50,
+            "em": 6.0,
+            "f1": 9.777777777777779,
+            "gold": 25,
+            "abst": 37,
+            "ratio": 0.24766326708969888,
+            "ctx": 554.42
+          },
+          "4": {
+            "n": 50,
+            "em": 4.0,
+            "f1": 7.4,
+            "gold": 17,
+            "abst": 41,
+            "ratio": 0.2567827171089564,
+            "ctx": 606.64
+          }
+        },
+        "paired_vs_baseline": {
+          "em": {
+            "delta": 0.6666666666666666,
+            "ci95": [
+              -1.3333333333333335,
+              3.3333333333333335
+            ],
+            "p_le_0": 0.3855,
+            "better": 2,
+            "worse": 1
+          },
+          "f1": {
+            "delta": 0.4518518518518519,
+            "ci95": [
+              -1.9629629629629632,
+              3.037037037037037
+            ],
+            "p_le_0": 0.3682,
+            "better": 3,
+            "worse": 4
+          },
+          "gold_gained": 17,
+          "gold_lost": 0,
+          "abst_new": 7,
+          "abst_resolved": 7,
+          "gold_gained_then_em": 0,
+          "gold_gained_then_abstain": 13,
+          "gold_both_em": [
+            11.0,
+            12.0
+          ],
+          "unchanged_context_explored0": 38,
+          "em_flips_in_unexplored": 0
+        }
+      },
+      "explore_m3": {
+        "n": 150,
+        "em": 10.0,
+        "f1": 13.192592592592591,
+        "gold": 84,
+        "abst": 107,
+        "ratio": 0.27407639487460433,
+        "ctx": 606.0266666666666,
+        "tokens": 4248.8133333333335,
+        "iterations": 4.42,
+        "samples_explored": 112,
+        "stop_reasons": {
+          "max_iterations": 116,
+          "answerable": 34
+        },
+        "by_hop": {
+          "2": {
+            "n": 50,
+            "em": 20.0,
+            "f1": 24.4,
+            "gold": 35,
+            "abst": 27,
+            "ratio": 0.2691168319377034,
+            "ctx": 551.9
+          },
+          "3": {
+            "n": 50,
+            "em": 8.0,
+            "f1": 10.777777777777779,
+            "gold": 28,
+            "abst": 38,
+            "ratio": 0.2711136506483727,
+            "ctx": 602.98
+          },
+          "4": {
+            "n": 50,
+            "em": 2.0,
+            "f1": 4.4,
+            "gold": 21,
+            "abst": 42,
+            "ratio": 0.2819987020377366,
+            "ctx": 663.2
+          }
+        },
+        "paired_vs_baseline": {
+          "em": {
+            "delta": 0.0,
+            "ci95": [
+              -2.666666666666667,
+              2.666666666666667
+            ],
+            "p_le_0": 0.6065,
+            "better": 2,
+            "worse": 2
+          },
+          "f1": {
+            "delta": -0.7703703703703703,
+            "ci95": [
+              -3.5111111111111115,
+              2.0444444444444443
+            ],
+            "p_le_0": 0.7156,
+            "better": 3,
+            "worse": 8
+          },
+          "gold_gained": 25,
+          "gold_lost": 0,
+          "abst_new": 9,
+          "abst_resolved": 8,
+          "gold_gained_then_em": 1,
+          "gold_gained_then_abstain": 18,
+          "gold_both_em": [
+            11.0,
+            11.0
+          ],
+          "unchanged_context_explored0": 38,
+          "em_flips_in_unexplored": 0
+        }
+      }
+    }
+  },
+  "notes": [
+    "Paired bootstrap: 10,000 resamples of per-question deltas vs baseline, seed 0; p_le_0 = share of resampled mean deltas <= 0.",
+    "38 questions never explored (no stall); their EM is identical to the archived baseline (0 flips), confirming the baseline is comparable.",
+    "compression_ratio is the macro mean of compressed/raw context tokens per question; baseline ratio is recomputed from reader audit context tokens.",
+    "Baseline calibration total_llm_tokens are not in the archived audit; dev baseline reference is 3,524."
+  ]
+}
