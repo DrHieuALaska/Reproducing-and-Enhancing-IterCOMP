@@ -1,0 +1,42 @@
+{
+  "samples": 2415,
+  "selected_sentences": 29165,
+  "anaphor_sentences": 5926,
+  "anaphor_pct": 20.318875364306532,
+  "dangling_anaphor_sentences": 3481,
+  "dangling_anaphor_pct": 11.935539173667067,
+  "paragraphs_per_sample": 7.986749482401656,
+  "title_overhead_char_ratio": 0.09838773811915079,
+  "mean_context_tokens": 419.37349896480333,
+  "estimated_title_tokens": 41.26120999026102,
+  "chain_order": {
+    "2": {
+      "n": 784,
+      "random_pct": 50.0,
+      "source_pct": 51.02040816326531,
+      "iteration_pct": 76.40306122448979
+    },
+    "3": {
+      "n": 358,
+      "random_pct": 16.666666666666668,
+      "source_pct": 17.59776536312849,
+      "iteration_pct": 24.58100558659218
+    },
+    "4": {
+      "n": 106,
+      "random_pct": 4.166666666666667,
+      "source_pct": 6.60377358490566,
+      "iteration_pct": 9.433962264150944
+    },
+    "all": {
+      "n": 1248,
+      "source_pct": 37.66025641025641,
+      "iteration_pct": 55.84935897435897
+    }
+  },
+  "notes": [
+    "Anaphors are detected with a simple regular expression: an estimate.",
+    "Title overhead is measured in characters and converted with the mean token/character ratio.",
+    "Chain order: share of samples whose gold paragraphs appear as hop 1, hop 2, ... in the context."
+  ]
+}
