@@ -13,6 +13,13 @@ compare  -- score reader runs of several conditions against a baseline, with
         --baseline A --reference <archived baseline predictions.jsonl> \
         --stop-artifacts <stop run or replay predictions.jsonl> --out analysis/structured_context_calibration.json
 
+breakdown -- EM and abstention of each condition on subgroups of the baseline
+            context (dangling anaphors, paragraph count, gold coverage, whether
+            iteration order fixes the hop order), plus how many answers change:
+    python scripts/analyze_format.py breakdown \
+        --artifacts data/raw/original_dev/predictions.jsonl --gold data/benchmark/evaluation/gold.jsonl \
+        --runs A=... B=... C=... D=... --out analysis/structured_context_dev_breakdown.json
+
 --reference checks that the baseline run reproduces archived answers
 (hypothesis H4). --stop-artifacts adds the total LLM token cost of each
 condition when combined with stall_policy=stop (controller tokens of the stop
@@ -246,6 +253,80 @@ def compare(runs, gold_rows, baseline, reference=None, stop_artifacts=None, repe
     return result
 
 
+# -------------------------------------------------------------- breakdown
+def sample_features(row, gold_row):
+    """Per-sample properties of the baseline context that each format targets."""
+    catalog = {s["id"]: s for s in row["segment_catalog"]}
+    by_paragraph = {}
+    for sid in fc.ordered_ids(row, "source"):
+        by_paragraph.setdefault(catalog[sid]["paragraph_idx"], []).append(catalog[sid])
+    dangling = any(s["sentence_idx"] > 0 and ANAPHOR.match(s["text"])
+                   and not any(o["sentence_idx"] < s["sentence_idx"] for o in members)
+                   for members in by_paragraph.values() for s in members)
+    supporting = {p["idx"] for p in gold_row["paragraphs"] if p.get("is_supporting")}
+    hop_paragraphs = [d["paragraph_support_idx"] for d in gold_row.get("question_decomposition") or []]
+    chain = None
+    if hop_paragraphs and len(set(hop_paragraphs)) == len(hop_paragraphs) and set(hop_paragraphs) <= set(by_paragraph):
+        chain = {}
+        for order in ("source", "iteration"):
+            first = {}
+            for i, sid in enumerate(fc.ordered_ids(row, order)):
+                first.setdefault(catalog[sid]["paragraph_idx"], i)
+            pos = [first[p] for p in hop_paragraphs]
+            chain[order] = pos == sorted(pos)
+    return {"dangling": dangling, "paragraphs": len(by_paragraph),
+            "all_support": supporting <= set(by_paragraph), "chain": chain}
+
+
+def breakdown(artifacts, runs, gold_rows, baseline="A"):
+    """EM/abstention of every condition on subgroups defined by the baseline context."""
+    gold = {g["id"]: g for g in gold_rows}
+    predictions = {name: load_predictions(path) for name, path in runs.items()}
+    scores = {name: score(rows, gold) for name, rows in predictions.items()}
+    features = {r["id"]: sample_features(r, gold[r["id"]]) for r in read_jsonl(artifacts)
+                if r["id"] in gold and not r.get("error") and r.get("iteration_trace")}
+    ids = sorted(set(features) & set(predictions[baseline]))
+
+    def chain_group(f):
+        c = f["chain"]
+        if c is None:
+            return "chain_incomplete"
+        return {(True, True): "chain_kept", (False, True): "chain_fixed_by_iteration",
+                (True, False): "chain_broken_by_iteration", (False, False): "chain_wrong_both"}[(c["source"], c["iteration"])]
+
+    groupings = {
+        "dangling_anaphor": lambda f: "yes" if f["dangling"] else "no",
+        "paragraphs_in_context": lambda f: "<=6" if f["paragraphs"] <= 6 else ("7-9" if f["paragraphs"] <= 9 else ">=10"),
+        "all_supporting_paragraphs": lambda f: "yes" if f["all_support"] else "no",
+        "chain_order": chain_group,
+    }
+    result = {"baseline": baseline, "n": len(ids), "groupings": {}}
+    for gname, key in groupings.items():
+        groups = {}
+        for i in ids:
+            groups.setdefault(key(features[i]), []).append(i)
+        result["groupings"][gname] = {
+            label: {name: {"em": 100 * mean(s[i]["em"] for i in members),
+                           "abstain_pct": 100 * mean(s[i]["abstain"] for i in members),
+                           **({"em_gained": sum(scores[baseline][i]["em"] == 0 and s[i]["em"] == 1 for i in members),
+                               "em_lost": sum(scores[baseline][i]["em"] == 1 and s[i]["em"] == 0 for i in members)}
+                              if name != baseline else {})}
+                    for name, s in scores.items()} | {"n": len(members)}
+            for label, members in sorted(groups.items())}
+    # How much the answers move between formats, beyond the net score.
+    base = predictions[baseline]
+    result["answer_changes"] = {
+        name: {"answered_both": sum(base[i]["predicted_answerable"] and rows[i]["predicted_answerable"] for i in ids),
+               "answered_both_different_answer": sum(
+                   base[i]["predicted_answerable"] and rows[i]["predicted_answerable"]
+                   and normalize(base[i]["predicted_answer"]) != normalize(rows[i]["predicted_answer"]) for i in ids),
+               "any_change": sum(base[i]["predicted_answerable"] != rows[i]["predicted_answerable"]
+                                 or normalize(base[i]["predicted_answer"]) != normalize(rows[i]["predicted_answer"])
+                                 for i in ids)}
+        for name, rows in predictions.items() if name != baseline}
+    return result
+
+
 def parse_runs(items):
     runs = {}
     for item in items:
@@ -272,9 +353,17 @@ def main(argv=None):
     cmp_.add_argument("--bootstrap", type=int, default=10000)
     cmp_.add_argument("--seed", type=int, default=0)
     cmp_.add_argument("--out")
+    brk = sub.add_parser("breakdown")
+    brk.add_argument("--artifacts", required=True, help="baseline run with segment_catalog and iteration_trace")
+    brk.add_argument("--gold", required=True)
+    brk.add_argument("--runs", nargs="+", required=True, help="NAME=predictions.jsonl")
+    brk.add_argument("--baseline", default="A")
+    brk.add_argument("--out")
     args = parser.parse_args(argv)
     if args.command == "offline":
         result = offline_stats(read_jsonl(args.artifacts), list(read_jsonl(args.gold)))
+    elif args.command == "breakdown":
+        result = breakdown(args.artifacts, parse_runs(args.runs), list(read_jsonl(args.gold)), args.baseline)
     else:
         result = compare(parse_runs(args.runs), list(read_jsonl(args.gold)), args.baseline, args.reference,
                          args.stop_artifacts, args.bootstrap, args.seed)

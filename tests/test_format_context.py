@@ -212,6 +212,29 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(b["baseline_refusals_with_answer_in_context"], {"n": 2, "now_answered": 1, "now_em": 1.0})
         self.assertEqual(result["baseline_reproduces_reference"]["identical"], 4)
 
+    def test_breakdown_groups_by_baseline_context(self):
+        row = record()
+        gold = {"id": row["id"], "question": row["question"], "answer": "Paris", "answer_aliases": [],
+                "answerable": True,
+                "question_decomposition": [{"id": 1, "question": "a", "answer": "Alice", "paragraph_support_idx": 3},
+                                           {"id": 2, "question": "b", "answer": "Paris", "paragraph_support_idx": 7}],
+                "paragraphs": [{"idx": i, "title": "", "paragraph_text": "", "is_supporting": i in (3, 7)}
+                               for i in (3, 7, 12)]}
+        features = analyze_format.sample_features(row, gold)
+        self.assertEqual(features, {"dangling": True, "paragraphs": 3, "all_support": True,
+                                    "chain": {"source": True, "iteration": True}})
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_jsonl(root / "art.jsonl", [row])
+            base = {"id": row["id"], "predicted_answer": "", "predicted_answerable": False}
+            write_jsonl(root / "a.jsonl", [base])
+            write_jsonl(root / "b.jsonl", [{**base, "predicted_answer": "Paris", "predicted_answerable": True}])
+            result = analyze_format.breakdown(root / "art.jsonl", {"A": root / "a.jsonl", "B": root / "b.jsonl"}, [gold])
+        group = result["groupings"]["dangling_anaphor"]["yes"]
+        self.assertEqual((group["n"], group["A"]["em"], group["B"]["em"], group["B"]["em_gained"]), (1, 0.0, 100.0, 1))
+        self.assertEqual(result["groupings"]["chain_order"]["chain_kept"]["n"], 1)
+        self.assertEqual(result["answer_changes"]["B"]["any_change"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
