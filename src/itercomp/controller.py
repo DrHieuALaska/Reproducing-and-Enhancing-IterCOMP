@@ -5,15 +5,7 @@ from .prompt_builder import messages
 from .backends.base import GenerationFailure
 
 
-def parse_judgment(text, *, answerable_follow_up_policy="strict"):
-    """Validate a judgment, optionally logging normalization of an unused field.
-
-    Standalone parsing remains strict by default. The pipeline passes its explicit
-    configured policy. Only a valid answerable label with a string follow-up can
-    be normalized; no label is inferred and no missing/malformed field is repaired.
-    """
-    if answerable_follow_up_policy not in ("strict", "normalize_unused"):
-        raise ValueError("Unknown answerable follow-up policy")
+def _load_controller_json(text):
     body = text.strip()
     match = re.fullmatch(r"```(?:json)?\s*\n?(.*?)\n?```", body, flags=re.DOTALL | re.IGNORECASE)
     if match:
@@ -26,9 +18,21 @@ def parse_judgment(text, *, answerable_follow_up_policy="strict"):
             obj[key] = value
         return obj
     try:
-        value = json.loads(body, object_pairs_hook=unique_keys)
+        return json.loads(body, object_pairs_hook=unique_keys)
     except (json.JSONDecodeError, TypeError) as exc:
         raise ValueError("Controller did not return valid JSON") from exc
+
+
+def parse_judgment(text, *, answerable_follow_up_policy="strict"):
+    """Validate a judgment, optionally logging normalization of an unused field.
+
+    Standalone parsing remains strict by default. The pipeline passes its explicit
+    configured policy. Only a valid answerable label with a string follow-up can
+    be normalized; no label is inferred and no missing/malformed field is repaired.
+    """
+    if answerable_follow_up_policy not in ("strict", "normalize_unused"):
+        raise ValueError("Unknown answerable follow-up policy")
+    value = _load_controller_json(text)
     if not isinstance(value, dict) or set(value) != {"answer", "follow_up_question"}:
         raise ValueError("Controller JSON must contain exactly answer and follow_up_question")
     label, follow = value["answer"], value["follow_up_question"]
@@ -48,6 +52,16 @@ def parse_judgment(text, *, answerable_follow_up_policy="strict"):
     elif not isinstance(follow, str) or not follow.strip():
         raise ValueError("An unanswerable decision requires a nonempty follow-up")
     return Judgment(label == "answerable", follow, warnings)
+
+
+def _parse_rewrite(text):
+    value = _load_controller_json(text)
+    if not isinstance(value, dict) or set(value) != {"follow_up_question"}:
+        raise ValueError("Stall rewrite JSON must contain exactly follow_up_question")
+    follow = value["follow_up_question"]
+    if not isinstance(follow, str) or not follow.strip():
+        raise ValueError("A stall rewrite requires a nonempty follow-up question")
+    return follow.strip()
 
 
 class Controller:
@@ -92,11 +106,9 @@ class Controller:
         prompt = messages(template, original_question, context, previous_query=previous_query)
         result = self._generate(prompt, attempt=1, call_type="stall_rewrite")
         try:
-            judgment = parse_judgment(result.text)
-            if judgment.answerable:
-                raise ValueError("A stall rewrite requires a new follow-up, not an answerability decision")
+            rewritten_query = _parse_rewrite(result.text)
         except ValueError as exc:
             self.ledger.calls[-1]["parse_error"] = str(exc)
             return None
-        self.ledger.calls[-1]["rewritten_query"] = judgment.follow_up_question.strip()
-        return judgment.follow_up_question.strip()
+        self.ledger.calls[-1]["rewritten_query"] = rewritten_query
+        return rewritten_query

@@ -26,6 +26,10 @@ def follow_up(question):
     return json.dumps({"answer": "unanswerable", "follow_up_question": question})
 
 
+def rewrite(question):
+    return json.dumps({"follow_up_question": question})
+
+
 class OneRetryTests(unittest.TestCase):
     def settings(self, policy="one_retry"):
         c = config()
@@ -41,7 +45,7 @@ class OneRetryTests(unittest.TestCase):
     def test_rewrites_at_the_cap_and_only_judges_new_evidence(self):
         c = self.settings()
         c.itercomp.max_iterations = 2
-        row, backend = self.run_pipeline([follow_up(PREVIOUS), follow_up(REWRITE_QUERY), ANSWERABLE], c)
+        row, backend = self.run_pipeline([follow_up(PREVIOUS), rewrite(f" {REWRITE_QUERY} "), ANSWERABLE], c)
         self.assertIsNone(row["error"])
         self.assertEqual((row["stop_reason"], row["iterations"], row["controller_llm_calls"]), ("answerable", 2, 3))
         self.assertEqual(row["embedding"]["encoded_texts"], 6)  # three sentences and three queries
@@ -53,17 +57,20 @@ class OneRetryTests(unittest.TestCase):
         self.assertEqual(row["iteration_trace"][1]["stall_action"], "one_retry")
         self.assertEqual(row["predicted_support_idxs"], [3, 7])
         self.assertEqual(row["controller_calls"][1]["call_type"], "stall_rewrite")
+        self.assertEqual(row["controller_calls"][1]["rewritten_query"], REWRITE_QUERY)
         self.assertEqual(row["controller_input_tokens"], sum(call["input_tokens"] for call in row["controller_calls"]))
         prompt = backend.messages[1][0]["content"]
         for text in (sample().question, PREVIOUS, "The author of Book X is Alice."):
             self.assertIn(text, prompt)
         self.assertNotIn(sample().id, prompt)
         self.assertNotIn("Alice was born in Paris.", prompt)
+        self.assertTrue(prompt.rstrip().endswith('{"follow_up_question": "your new search question"}'))
+        self.assertNotIn('"answer":', prompt)
         self.assertIn("Alice was born in Paris.", backend.messages[2][0]["content"])
 
     def test_second_stall_stops_in_both_once_policies(self):
         for policy, responses in [
-            ("one_retry", [follow_up(PREVIOUS), follow_up(REWRITE_QUERY), follow_up(PREVIOUS)]),
+            ("one_retry", [follow_up(PREVIOUS), rewrite(REWRITE_QUERY), follow_up(PREVIOUS)]),
             ("explore_once", [follow_up(PREVIOUS), follow_up(PREVIOUS)]),
         ]:
             with self.subTest(policy=policy):
@@ -78,9 +85,12 @@ class OneRetryTests(unittest.TestCase):
         for reply, outcome, encoded in [
             ("prose instead of JSON", "invalid_response", 5),
             (ANSWERABLE, "invalid_response", 5),
-            (follow_up("Who wrote book X!"), "repeated_or_empty_query", 5),
-            (follow_up(sample().question), "repeated_or_empty_query", 5),
-            (follow_up("Who is the author of Book X?"), "no_new_evidence", 6),
+            (follow_up(REWRITE_QUERY), "invalid_response", 5),
+            (rewrite(None), "invalid_response", 5),
+            (rewrite("  "), "invalid_response", 5),
+            (rewrite("Who wrote book X!"), "repeated_or_empty_query", 5),
+            (rewrite(sample().question), "repeated_or_empty_query", 5),
+            (rewrite("Who is the author of Book X?"), "no_new_evidence", 6),
         ]:
             with self.subTest(reply=reply):
                 c = self.settings()
@@ -126,7 +136,7 @@ class OneRetryTests(unittest.TestCase):
 
     def test_staged_sweep_reports_missing_fact_recovery(self):
         c = self.settings()
-        c.controller.mock_responses = [follow_up(PREVIOUS), follow_up(REWRITE_QUERY), ANSWERABLE]
+        c.controller.mock_responses = [follow_up(PREVIOUS), rewrite(REWRITE_QUERY), ANSWERABLE]
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = root / "config.yaml"

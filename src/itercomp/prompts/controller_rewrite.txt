@@ -1,9 +1,10 @@
-The previous follow-up search added no new information. Write one different search question for the most specific fact still missing from the accumulated information below.
+The previous follow-up search added no new sentences. Write one different search question for the most specific fact still missing from the accumulated information below.
 Use any established names or facts from the information to make the new question specific. Ask only for a missing fact. Do not ask again for a fact the information already provides. Do not invent names or facts.
-Return only a JSON object with this format:
-{"answer": "unanswerable", "follow_up_question": "your new search question"}
 
 Original question: $question
 Previous follow-up: $previous_query
 Accumulated information:
 $context
+
+Return only a JSON object with one field:
+{"follow_up_question": "your new search question"}
