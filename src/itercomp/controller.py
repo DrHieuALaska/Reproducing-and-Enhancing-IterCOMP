@@ -61,15 +61,19 @@ class Controller:
     def reset(self):
         self.ledger = CallLedger()
 
+    def _generate(self, prompt, **metadata):
+        try:
+            result = self.backend.generate(prompt)
+        except GenerationFailure as exc:
+            self.ledger.add(exc.result, error=str(exc), **metadata)
+            raise
+        self.ledger.add(result, **metadata)
+        return result
+
     def judge(self, original_question, context):
         prompt = messages(self.template, original_question, context)
         for attempt in range(self.retries + 1):
-            try:
-                result = self.backend.generate(prompt)
-            except GenerationFailure as exc:
-                self.ledger.add(exc.result, error=str(exc), attempt=attempt + 1)
-                raise
-            self.ledger.add(result, attempt=attempt + 1)
+            result = self._generate(prompt, attempt=attempt + 1)
             try:
                 judgment = parse_judgment(result.text, answerable_follow_up_policy=self.answerable_follow_up_policy)
                 self.ledger.calls[-1]["parsed_judgment"] = {
@@ -82,3 +86,17 @@ class Controller:
                 self.ledger.calls[-1]["parse_error"] = str(exc)
                 if attempt == self.retries:
                     raise
+
+    def rewrite_follow_up(self, template, original_question, context, previous_query):
+        """One generation for a replacement query, with no change to answerability."""
+        prompt = messages(template, original_question, context, previous_query=previous_query)
+        result = self._generate(prompt, attempt=1, call_type="stall_rewrite")
+        try:
+            judgment = parse_judgment(result.text)
+            if judgment.answerable:
+                raise ValueError("A stall rewrite requires a new follow-up, not an answerability decision")
+        except ValueError as exc:
+            self.ledger.calls[-1]["parse_error"] = str(exc)
+            return None
+        self.ledger.calls[-1]["rewritten_query"] = judgment.follow_up_question.strip()
+        return judgment.follow_up_question.strip()

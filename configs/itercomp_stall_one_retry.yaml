@@ -1,0 +1,4 @@
+extends: itercomp_llama_mistral.yaml
+profile: one follow-up rewrite on the first stall; original controller and reader
+itercomp:
+  stall_policy: one_retry

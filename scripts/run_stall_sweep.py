@@ -9,6 +9,8 @@ Conditions (names for --runs):
   baseline       stall_policy=none (original algorithm)
   stop           stall_policy=stop (phase 1)
   explore_m<k>   stall_policy=explore, explore_top_m=k (phase 2), e.g. explore_m2
+  explore_once   add one highest-ranked unseen sentence at the first stall
+  one_retry      rewrite the follow-up once at the first stall
   control_k<p>   stall_policy=none with percentile p (matched-ratio control), e.g. control_k87.5
 
 Example (Kaggle, after building the resolved config in the notebook):
@@ -19,17 +21,22 @@ Example (Kaggle, after building the resolved config in the notebook):
 With configs/mock_synthetic.yaml it runs on CPU for software tests only.
 """
 import argparse
+from collections import Counter
 import csv
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from benchmark import normalize, read_jsonl
 
 METRICS = ("answer_em", "answer_f1", "support_f1", "all_support_recovered", "compression_ratio",
-           "iterations", "llm_calls", "total_llm_tokens", "compressed_context_tokens", "compression_seconds")
+           "iterations", "llm_calls", "total_llm_tokens", "compressed_context_tokens", "compression_seconds",
+           "controller_input_tokens", "controller_output_tokens")
 
 
 def condition_args(name):
@@ -38,13 +45,17 @@ def condition_args(name):
         return ["--stall-policy", "none"]
     if name == "stop":
         return ["--stall-policy", "stop"]
+    if name == "explore_once":
+        return ["--stall-policy", "explore_once", "--explore-top-m", "1"]
+    if name == "one_retry":
+        return ["--stall-policy", "one_retry"]
     match = re.fullmatch(r"explore_m(\d+)", name)
     if match and int(match.group(1)) >= 1:
         return ["--stall-policy", "explore", "--explore-top-m", match.group(1)]
     match = re.fullmatch(r"control_k(\d+(?:\.\d+)?)", name)
     if match and 0 <= float(match.group(1)) <= 100:
         return ["--stall-policy", "none", "--percentile", match.group(1)]
-    raise ValueError(f"Unknown condition {name!r}; use baseline, stop, explore_m<k> or control_k<p>")
+    raise ValueError(f"Unknown condition {name!r}; use baseline, stop, explore_m<k>, explore_once, one_retry or control_k<p>")
 
 
 def run_status(path):
@@ -76,35 +87,84 @@ def run_condition(name, config, split, data_dir, output_root, limit=None):
     reports = run_dir / "reports"
     if not (reports / "scored" / "summary.json").exists():
         if reports.exists() and any(reports.iterdir()):
-            raise FileExistsError(f"{reports} exists without a summary; remove it and rerun to rescore")
-        cmd = [sys.executable, str(ROOT / "scripts/evaluate_run.py"), "--gold", str(gold),
-               "--predictions", str(run_dir / "predictions.jsonl"), "--out", str(reports)]
-        if limit is not None:
-            cmd.append("--allow-partial")
-        subprocess.run(cmd, check=True, cwd=ROOT, stdout=subprocess.DEVNULL)
+            raise FileExistsError(f"{reports} exists without a summary; use a fresh run directory or move it aside to rescore")
+        if reports.exists():
+            reports.rmdir()
+        with TemporaryDirectory(prefix=".scoring-", dir=run_dir) as temporary:
+            staged_reports = Path(temporary) / "reports"
+            cmd = [sys.executable, str(ROOT / "scripts/evaluate_run.py"), "--gold", str(gold),
+                   "--predictions", str(run_dir / "predictions.jsonl"), "--out", str(staged_reports)]
+            if limit is not None:
+                cmd.append("--allow-partial")
+            subprocess.run(cmd, check=True, cwd=ROOT, stdout=subprocess.DEVNULL)
+            staged_reports.rename(reports)
     return run_dir
 
 
-def summarize_run(name, run_dir):
+def first_stall_recovery(row, gold):
+    """Count immediate evidence gains on completed traces with an observed stall."""
+    trace = row.get("iteration_trace", [])
+    resolved = next((step for step in trace if step.get("stall_action") in ("explore", "one_retry")
+                     or step.get("no_new_evidence")), None)
+    if resolved:
+        iteration = resolved["iteration"]
+        added = resolved["new_evidence_ids"]
+    elif row.get("stall") and trace:
+        iteration = row["stall"]["detected_at_iteration"]
+        added = []
+    else:
+        return {}
+    prior = set(trace[iteration - 2]["accumulated_evidence_ids"])
+    additions = set(added)
+    catalog = [(s["id"], s["paragraph_idx"], f" {normalize(s['text'])} ") for s in row["segment_catalog"]]
+    missing = recovered = 0
+    for hop in gold["question_decomposition"]:
+        answer = normalize(hop["answer"])
+        if not answer:
+            continue
+        matches = {sid for sid, pid, text in catalog
+                   if pid == hop["paragraph_support_idx"] and f" {answer} " in text}
+        if matches and not matches & prior:
+            missing += 1
+            recovered += bool(matches & additions)
+    return {"first_stalls": 1, "first_stalls_with_new_evidence": int(bool(added)),
+            "first_stalls_with_hop_phrase_gain": int(bool(recovered)),
+            "first_stall_added_sentences": len(added), "first_stall_missing_hop_phrases": missing,
+            "first_stall_recovered_hop_phrases": recovered}
+
+
+def summarize_run(name, run_dir, gold):
     overall = json.loads((run_dir / "reports/scored/summary.json").read_text(encoding="utf-8"))["overall"]
-    rows = [json.loads(line) for line in (run_dir / "predictions.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
-    stop_reasons = {}
-    for row in rows:
-        stop_reasons[row["stop_reason"]] = stop_reasons.get(row["stop_reason"], 0) + 1
-    explored = [row.get("explore_passes", 0) for row in rows]
-    result = {"run": name, "n": len(rows), **{k: overall.get(k) for k in METRICS},
-              "abstention_rate": sum(r["predicted_answer"] == "" and not r.get("error") for r in rows) / len(rows),
-              "errors": sum(bool(r.get("error")) for r in rows),
-              "mean_explore_passes": sum(explored) / len(rows),
-              "samples_explored": sum(e > 0 for e in explored),
-              "stop_reasons": stop_reasons, "run_dir": str(run_dir)}
-    return result
+    stop_reasons = Counter()
+    rewrite_outcomes = Counter()
+    recovery_fields = ("first_stalls", "first_stalls_with_new_evidence", "first_stalls_with_hop_phrase_gain",
+                       "first_stall_added_sentences", "first_stall_missing_hop_phrases",
+                       "first_stall_recovered_hop_phrases")
+    counts = Counter({field: 0 for field in recovery_fields})
+    for row in read_jsonl(run_dir / "predictions.jsonl"):
+        counts["n"] += 1
+        counts["abstentions"] += row["predicted_answer"] == "" and not row.get("error")
+        counts["errors"] += bool(row.get("error"))
+        passes = row.get("explore_passes", 0)
+        counts["explore_passes"] += passes
+        counts["samples_explored"] += passes > 0
+        stop_reasons[row["stop_reason"]] += 1
+        if row.get("stall_rewrite"):
+            rewrite_outcomes[row["stall_rewrite"]["outcome"]] += 1
+        if not row.get("error"):
+            counts.update(first_stall_recovery(row, gold[row["id"]]))
+    n = counts.pop("n")
+    return {"run": name, "n": n, **{k: overall.get(k) for k in METRICS},
+            "abstention_rate": counts.pop("abstentions") / n,
+            "mean_explore_passes": counts.pop("explore_passes") / n, **counts,
+            "rewrite_attempts": sum(rewrite_outcomes.values()), "rewrite_outcomes": dict(rewrite_outcomes),
+            "stop_reasons": dict(stop_reasons), "run_dir": str(run_dir)}
 
 
 def write_summary(results, output_root):
     output_root = Path(output_root)
     (output_root / "sweep_summary.json").write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
-    fields = [k for k in results[0] if k not in ("stop_reasons", "run_dir")]
+    fields = [k for k in results[0] if k not in ("stop_reasons", "rewrite_outcomes", "run_dir")]
     with (output_root / "sweep_summary.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
@@ -128,11 +188,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     for name in args.runs:
         condition_args(name)  # validate every name before any GPU work
+    gold = {row["id"]: row for row in read_jsonl(Path(args.data_dir) / args.split / "gold.jsonl")}
     Path(args.output_root).mkdir(parents=True, exist_ok=True)
     results = []
     for name in args.runs:
         run_dir = run_condition(name, args.config, args.split, args.data_dir, args.output_root, args.limit)
-        results.append(summarize_run(name, run_dir))
+        results.append(summarize_run(name, run_dir, gold))
     write_summary(results, args.output_root)
     return results
 

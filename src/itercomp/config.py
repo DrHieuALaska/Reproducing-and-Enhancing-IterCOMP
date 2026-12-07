@@ -67,6 +67,8 @@ class AlgorithmConfig:
     # the identical prompt again, so the call is skipped (stop_reason no_progress).
     # "explore" instead adds the explore_top_m best-ranked sentences for the
     # current query that are not selected yet, then asks the controller.
+    # "explore_once" does this on the first stall only. "one_retry" instead
+    # asks for a single rewritten query and re-runs the stalled retrieval.
     stall_policy: str = "none"
     explore_top_m: int = 2
 
@@ -138,8 +140,8 @@ class Config:
             raise ValueError("Original profile supports explicit NumPy 'linear' percentiles")
         if self.itercomp.answerable_follow_up_policy not in ("strict", "normalize_unused"):
             raise ValueError("answerable_follow_up_policy must be strict or normalize_unused")
-        if self.itercomp.stall_policy not in ("none", "stop", "explore"):
-            raise ValueError("stall_policy must be none, stop or explore")
+        if self.itercomp.stall_policy not in ("none", "stop", "explore", "explore_once", "one_retry"):
+            raise ValueError("stall_policy must be none, stop, explore, explore_once or one_retry")
         positive_int(self.itercomp.explore_top_m, "explore_top_m")
         if self.context.order != "source" or not self.context.separator:
             raise ValueError("Use source ordering and a nonempty separator")
@@ -224,5 +226,8 @@ def compression_settings(config, method, prompt_hashes):
     data = asdict(config)
     names = ("seed", "context") if method in ("raw", "oracle") else (
         "seed", "embedding", "controller", "itercomp", "decomposition", "context")
-    return {"method": method, **{k: data[k] for k in names},
-            "controller_prompt_sha256": prompt_hashes["controller"] if method == "itercomp" else None}
+    settings = {"method": method, **{k: data[k] for k in names},
+                "controller_prompt_sha256": prompt_hashes["controller"] if method == "itercomp" else None}
+    if method == "itercomp" and config.itercomp.stall_policy == "one_retry":
+        settings["rewrite_prompt_sha256"] = prompt_hashes["controller_rewrite"]
+    return settings

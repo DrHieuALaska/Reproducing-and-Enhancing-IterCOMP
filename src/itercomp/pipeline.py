@@ -5,6 +5,7 @@ import re
 import time
 import traceback
 from .accumulation import EvidenceAccumulator
+from .backends.base import GenerationFailure
 from .controller import Controller
 from .decomposition import SentenceDecomposer
 from .filtering import percentile_filter, top_unselected
@@ -15,14 +16,47 @@ from .stopping import NO_PROGRESS, stalled, stop_reason
 from .telemetry import measured, sum_known
 
 
+def query_key(query):
+    return " ".join(re.findall(r"\w+", query.casefold()))
+
+
 class CompressionPipeline:
     def __init__(self, config, prompts, encoder=None, controller_backend=None):
         self.config = config
         self.decomposer = SentenceDecomposer(config.decomposition)
         self.encoder = encoder
+        self.rewrite_prompt = prompts["controller_rewrite"] if config.itercomp.stall_policy == "one_retry" else None
         self.controller = Controller(
             controller_backend, prompts["controller"], config.itercomp.controller_retries,
             config.itercomp.answerable_follow_up_policy) if controller_backend else None
+
+    def _retrieve(self, query, iteration, segments, representations, timings):
+        c = self.config
+        with measured(timings, "query_encoding_seconds", c.embedding.device):
+            encoded = self.encoder.encode([query], [f"query_{iteration}"])[0]
+        with measured(timings, "filter_seconds", "cpu"):
+            ranked = score_evidence(encoded, representations, segments, c.itercomp.semantic_weight)
+            threshold, retrieved = percentile_filter(ranked, c.itercomp.percentile, c.itercomp.percentile_method)
+        return ranked, threshold, retrieved
+
+    def _rewrite_query(self, question, context, attempt, seen_queries):
+        attempt["controller_call_index"] = len(self.controller.ledger.calls)
+        with measured(attempt, "rewrite_wall_seconds", self.config.controller.device):
+            try:
+                rewritten = self.controller.rewrite_follow_up(
+                    self.rewrite_prompt, question, context, attempt["query"])
+            except GenerationFailure:
+                attempt["outcome"] = "generation_error"
+                return None
+        attempt["rewritten_query"] = rewritten
+        if rewritten is None:
+            attempt["outcome"] = "invalid_response"
+            return None
+        key = query_key(rewritten)
+        if not key or key in seen_queries:
+            attempt["outcome"] = "repeated_or_empty_query"
+            return None
+        return rewritten
 
     def compress(self, sample, method="itercomp", oracle_support_idxs=None):
         c = self.config
@@ -65,38 +99,52 @@ class CompressionPipeline:
                 accumulator = EvidenceAccumulator(segments)
                 current_query = sample.question
                 seen_queries = set()
+                policy = c.itercomp.stall_policy
                 for iteration in range(1, c.itercomp.max_iterations + 1):
                     step_times = {}
-                    with measured(step_times, "query_encoding_seconds", c.embedding.device):
-                        query = self.encoder.encode([current_query], [f"query_{iteration}"])[0]
-                    with measured(step_times, "filter_seconds", "cpu"):
-                        ranked = score_evidence(query, representations, segments, c.itercomp.semantic_weight)
-                        threshold, retrieved = percentile_filter(ranked, c.itercomp.percentile, c.itercomp.percentile_method)
-                        previous = set(accumulator.ids())
-                        accumulated = accumulator.update(retrieved)
+                    ranked, threshold, retrieved = self._retrieve(
+                        current_query, iteration, segments, representations, step_times)
+                    previous = set(accumulator.ids())
+                    accumulated = accumulator.update(retrieved)
                     explored = None
-                    if c.itercomp.stall_policy != "none" and stalled(iteration, accumulated, previous):
-                        # Same evidence as the last judged pass, hence the identical controller
-                        # prompt. "stop" skips that redundant call. "explore" adds the best-ranked
-                        # unselected sentences for this query first; with nothing left to add it
-                        # stops the same way. A stop ends the trace at the last judged pass and
-                        # logs this filter pass under "stall".
-                        if c.itercomp.stall_policy == "explore":
+                    attempt = None
+                    if policy != "none" and stalled(iteration, accumulated, previous):
+                        key = query_key(current_query)
+                        stall = {"detected_at_iteration": iteration, "query": current_query,
+                                 "repeated_query": key in seen_queries,
+                                 "retrieved_evidence_ids": retrieved, "threshold": threshold, **step_times}
+                        if policy == "explore" or (policy == "explore_once" and not result.get("explore_passes")):
                             explored = top_unselected(ranked, accumulated, c.itercomp.explore_top_m)
-                        if not explored:
-                            key = " ".join(re.findall(r"\w+", current_query.casefold()))
-                            result["stall"] = {"detected_at_iteration": iteration, "query": current_query,
-                                               "repeated_query": key in seen_queries,
-                                               "retrieved_evidence_ids": retrieved, "threshold": threshold,
-                                               **step_times}
-                            if c.itercomp.stall_policy == "explore":
-                                result["stall"]["candidate_pool_exhausted"] = True
+                            if explored:
+                                percentile_retrieved = retrieved
+                                retrieved = retrieved + explored
+                                accumulated = accumulator.update(explored)
+                                result["explore_passes"] = result.get("explore_passes", 0) + 1
+                            else:
+                                stall["candidate_pool_exhausted"] = True
+                        if policy == "one_retry" and "stall_rewrite" not in result:
+                            if len(previous) == len(segments):
+                                stall["candidate_pool_exhausted"] = True
+                            else:
+                                attempt = result["stall_rewrite"] = dict(stall, outcome="started")
+                                seen_queries.add(key)
+                                rewritten = self._rewrite_query(
+                                    sample.question, result["compressed_context"], attempt, seen_queries)
+                                if rewritten is not None:
+                                    current_query = rewritten
+                                    step_times = {}
+                                    ranked, threshold, retrieved = self._retrieve(
+                                        rewritten, iteration, segments, representations, step_times)
+                                    accumulated = accumulator.update(retrieved)
+                                    gained = [sid for sid in accumulated if sid not in previous]
+                                    attempt.update(rewritten_retrieved_evidence_ids=retrieved,
+                                                   rewritten_threshold=threshold, new_evidence_ids=gained,
+                                                   rewritten_retrieval_timings=step_times.copy(),
+                                                   outcome="recovered" if gained else "no_new_evidence")
+                        if stalled(iteration, accumulated, previous):
+                            result["stall"] = stall
                             result["stop_reason"] = NO_PROGRESS
                             break
-                        percentile_retrieved = retrieved
-                        retrieved = retrieved + explored
-                        accumulated = accumulator.update(explored)
-                        result["explore_passes"] = result.get("explore_passes", 0) + 1
                     context = render_segments(accumulator.segments(), c.context)
                     result["selected_evidence_ids"] = accumulated
                     result["compressed_context"] = context
@@ -112,7 +160,7 @@ class CompressionPipeline:
                     with measured(step_times, "controller_wall_seconds", c.controller.device):
                         judgment = self.controller.judge(sample.question, context)
                     calls = self.controller.ledger.calls[before:]
-                    key = " ".join(re.findall(r"\w+", current_query.casefold()))
+                    key = query_key(current_query)
                     step = {"iteration": iteration, "query": current_query,
                             "retrieved_evidence_ids": retrieved, "accumulated_evidence_ids": accumulated,
                             "new_evidence_ids": [sid for sid in accumulated if sid not in previous],
@@ -132,6 +180,8 @@ class CompressionPipeline:
                     if explored:
                         step.update(stall_action="explore", explored_evidence_ids=explored,
                                     percentile_retrieved_evidence_ids=percentile_retrieved)
+                    if attempt:
+                        step["stall_action"] = "one_retry"
                     if c.itercomp.full_rankings:
                         step.update(ranking_complete=True, ranked_evidence=[asdict(s) for s in ranked])
                     trace.append(step)
