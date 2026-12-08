@@ -112,3 +112,16 @@ class Controller:
             return None
         self.ledger.calls[-1]["rewritten_query"] = rewritten_query
         return rewritten_query
+
+    def verify_follow_up(self, template, question, candidates):
+        """Choose one sentence from this retry's shortlist, or decline."""
+        labels = {f"S{i}": candidate for i, candidate in enumerate(candidates, start=1)}
+        context = "\n".join(f"{label}: {sentence.text}" for label, sentence in labels.items())
+        result = self._generate(messages(template, question, context), call_type="stall_verify")
+        choice = result.text.strip().upper()
+        if choice == "NONE":
+            return "none", None
+        if choice not in labels:
+            self.ledger.calls[-1]["parse_error"] = "Expected a listed sentence ID or NONE"
+            return "invalid_response", None
+        return "accepted", labels[choice].id

@@ -6,6 +6,7 @@ import time
 import traceback
 from .accumulation import EvidenceAccumulator
 from .backends.base import GenerationFailure
+from .config import REWRITE_STALL_POLICIES, STALL_VERIFIER_TOP_K, VERIFICATION_STALL_POLICIES
 from .controller import Controller
 from .decomposition import SentenceDecomposer
 from .filtering import percentile_filter, top_unselected
@@ -25,7 +26,9 @@ class CompressionPipeline:
         self.config = config
         self.decomposer = SentenceDecomposer(config.decomposition)
         self.encoder = encoder
-        self.rewrite_prompt = prompts["controller_rewrite"] if config.itercomp.stall_policy == "one_retry" else None
+        policy = config.itercomp.stall_policy
+        self.rewrite_prompt = prompts["controller_rewrite"] if policy in REWRITE_STALL_POLICIES else None
+        self.verify_prompt = prompts["controller_verify"] if policy in VERIFICATION_STALL_POLICIES else None
         self.controller = Controller(
             controller_backend, prompts["controller"], config.itercomp.controller_retries,
             config.itercomp.answerable_follow_up_policy) if controller_backend else None
@@ -57,6 +60,19 @@ class CompressionPipeline:
             attempt["outcome"] = "repeated_or_empty_query"
             return None
         return rewritten
+
+    def _verify_candidates(self, query, shortlist, catalog, verification):
+        verification.update(candidate_evidence_ids=shortlist,
+                            controller_call_index=len(self.controller.ledger.calls),
+                            outcome="error", selected_evidence_id=None)
+        with measured(verification, "wall_seconds", self.config.controller.device):
+            try:
+                outcome, selected = self.controller.verify_follow_up(
+                    self.verify_prompt, query, [catalog[sid] for sid in shortlist])
+            except GenerationFailure:
+                outcome, selected = "generation_error", None
+        verification.update(outcome=outcome, selected_evidence_id=selected)
+        return [selected] if selected is not None else []
 
     def compress(self, sample, method="itercomp", oracle_support_idxs=None):
         c = self.config
@@ -108,6 +124,7 @@ class CompressionPipeline:
                     accumulated = accumulator.update(retrieved)
                     explored = None
                     attempt = None
+                    verified = []
                     if policy != "none" and stalled(iteration, accumulated, previous):
                         key = query_key(current_query)
                         stall = {"detected_at_iteration": iteration, "query": current_query,
@@ -122,7 +139,20 @@ class CompressionPipeline:
                                 result["explore_passes"] = result.get("explore_passes", 0) + 1
                             else:
                                 stall["candidate_pool_exhausted"] = True
-                        if policy == "one_retry" and "stall_rewrite" not in result:
+                        if policy == "verified" and "stall_verification" not in result:
+                            # All percentile hits are already selected at a stall.
+                            shortlist = top_unselected(ranked, accumulated, STALL_VERIFIER_TOP_K)
+                            if shortlist:
+                                verification = result["stall_verification"] = dict(stall)
+                                verified = self._verify_candidates(current_query, shortlist, accumulator.catalog,
+                                                                   verification)
+                                if verified:
+                                    percentile_retrieved = retrieved
+                                    retrieved = retrieved + verified
+                                    accumulated = accumulator.update(verified)
+                            else:
+                                stall["candidate_pool_exhausted"] = True
+                        if policy in REWRITE_STALL_POLICIES and "stall_rewrite" not in result:
                             if len(previous) == len(segments):
                                 stall["candidate_pool_exhausted"] = True
                             else:
@@ -135,12 +165,20 @@ class CompressionPipeline:
                                     step_times = {}
                                     ranked, threshold, retrieved = self._retrieve(
                                         rewritten, iteration, segments, representations, step_times)
-                                    accumulated = accumulator.update(retrieved)
+                                    retry_evidence = retrieved
+                                    if self.verify_prompt is not None:
+                                        shortlist = [sid for sid in retrieved if sid not in previous][:STALL_VERIFIER_TOP_K]
+                                        if shortlist:
+                                            verification = attempt["verification"] = {}
+                                            retry_evidence = self._verify_candidates(
+                                                rewritten, shortlist, accumulator.catalog, verification)
+                                    accumulated = accumulator.update(retry_evidence)
                                     gained = [sid for sid in accumulated if sid not in previous]
+                                    outcome = "verification_rejected" if "verification" in attempt else "no_new_evidence"
                                     attempt.update(rewritten_retrieved_evidence_ids=retrieved,
                                                    rewritten_threshold=threshold, new_evidence_ids=gained,
                                                    rewritten_retrieval_timings=step_times.copy(),
-                                                   outcome="recovered" if gained else "no_new_evidence")
+                                                   outcome="recovered" if gained else outcome)
                         if stalled(iteration, accumulated, previous):
                             result["stall"] = stall
                             result["stop_reason"] = NO_PROGRESS
@@ -180,8 +218,10 @@ class CompressionPipeline:
                     if explored:
                         step.update(stall_action="explore", explored_evidence_ids=explored,
                                     percentile_retrieved_evidence_ids=percentile_retrieved)
+                    if verified:
+                        step.update(stall_action="verified", percentile_retrieved_evidence_ids=percentile_retrieved)
                     if attempt:
-                        step["stall_action"] = "one_retry"
+                        step["stall_action"] = policy
                     if c.itercomp.full_rankings:
                         step.update(ranking_complete=True, ranked_evidence=[asdict(s) for s in ranked])
                     trace.append(step)

@@ -7,6 +7,12 @@ import json
 import math
 
 
+REWRITE_STALL_POLICIES = ("one_retry", "one_retry_verified")
+VERIFICATION_STALL_POLICIES = ("verified", "one_retry_verified")
+STALL_POLICIES = ("none", "stop", "explore", "explore_once", "verified", *REWRITE_STALL_POLICIES)
+STALL_VERIFIER_TOP_K = 5
+
+
 @dataclass
 class EmbeddingConfig:
     backend: str = "bge_m3"
@@ -69,6 +75,8 @@ class AlgorithmConfig:
     # current query that are not selected yet, then asks the controller.
     # "explore_once" does this on the first stall only. "one_retry" instead
     # asks for a single rewritten query and re-runs the stalled retrieval.
+    # "one_retry_verified" keeps at most one sentence from that retry.
+    # "verified" uses the stalled query's ranking instead of rewriting it.
     stall_policy: str = "none"
     explore_top_m: int = 2
 
@@ -140,8 +148,8 @@ class Config:
             raise ValueError("Original profile supports explicit NumPy 'linear' percentiles")
         if self.itercomp.answerable_follow_up_policy not in ("strict", "normalize_unused"):
             raise ValueError("answerable_follow_up_policy must be strict or normalize_unused")
-        if self.itercomp.stall_policy not in ("none", "stop", "explore", "explore_once", "one_retry"):
-            raise ValueError("stall_policy must be none, stop, explore, explore_once or one_retry")
+        if self.itercomp.stall_policy not in STALL_POLICIES:
+            raise ValueError(f"stall_policy must be one of {', '.join(STALL_POLICIES)}")
         positive_int(self.itercomp.explore_top_m, "explore_top_m")
         if self.context.order != "source" or not self.context.separator:
             raise ValueError("Use source ordering and a nonempty separator")
@@ -228,6 +236,9 @@ def compression_settings(config, method, prompt_hashes):
         "seed", "embedding", "controller", "itercomp", "decomposition", "context")
     settings = {"method": method, **{k: data[k] for k in names},
                 "controller_prompt_sha256": prompt_hashes["controller"] if method == "itercomp" else None}
-    if method == "itercomp" and config.itercomp.stall_policy == "one_retry":
+    if method == "itercomp" and config.itercomp.stall_policy in VERIFICATION_STALL_POLICIES:
+        settings["verification_prompt_sha256"] = prompt_hashes["controller_verify"]
+        settings["verification_shortlist_size"] = STALL_VERIFIER_TOP_K
+    if method == "itercomp" and config.itercomp.stall_policy in REWRITE_STALL_POLICIES:
         settings["rewrite_prompt_sha256"] = prompt_hashes["controller_rewrite"]
     return settings

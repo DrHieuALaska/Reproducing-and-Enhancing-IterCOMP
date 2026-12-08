@@ -5,7 +5,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from itercomp.config import load_config
+from itercomp.config import STALL_POLICIES, load_config
 from itercomp.experiment import run_compression, run_reader
 
 
@@ -25,7 +25,7 @@ def main(argv=None):
     parser.add_argument("--seed", type=int)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--trace-verbosity", choices=("full", "compact"))
-    parser.add_argument("--stall-policy", choices=("none", "stop", "explore", "explore_once", "one_retry"),
+    parser.add_argument("--stall-policy", choices=STALL_POLICIES,
                         help="stall-aware extension; overrides itercomp.stall_policy")
     parser.add_argument("--explore-top-m", type=int, help="overrides itercomp.explore_top_m")
     parser.add_argument("--percentile", type=float,

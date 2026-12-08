@@ -1,0 +1,8 @@
+Choose the one sentence that directly answers the follow-up. Check that it states the requested fact about the right entity. A sentence that only mentions the entity or topic is insufficient. Use only the supplied sentences.
+
+Follow-up: $question
+
+Candidate sentences:
+$context
+
+Return exactly one listed sentence ID (such as S1) or NONE if no single sentence answers the follow-up. Do not explain.

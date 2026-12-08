@@ -1,14 +1,17 @@
 from pathlib import Path
 from string import Template
 import hashlib
+from .config import REWRITE_STALL_POLICIES, VERIFICATION_STALL_POLICIES
 
 
 def load_prompts(config):
     base = Path(__file__).parent / "prompts"
     prompts = {name: Path(getattr(config.prompts, name) or base / f"{name}.txt").read_text(encoding="utf-8")
                for name in ("controller", "reader")}
-    if config.itercomp.stall_policy == "one_retry":
+    if config.itercomp.stall_policy in REWRITE_STALL_POLICIES:
         prompts["controller_rewrite"] = (base / "controller_rewrite.txt").read_text(encoding="utf-8")
+    if config.itercomp.stall_policy in VERIFICATION_STALL_POLICIES:
+        prompts["controller_verify"] = (base / "controller_verify.txt").read_text(encoding="utf-8")
     return prompts
 
 

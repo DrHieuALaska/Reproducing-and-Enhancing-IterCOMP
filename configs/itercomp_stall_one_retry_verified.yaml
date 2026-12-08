@@ -1,0 +1,4 @@
+extends: itercomp_stall_one_retry.yaml
+profile: verify one sentence from the first stall rewrite with the existing controller
+itercomp:
+  stall_policy: one_retry_verified
