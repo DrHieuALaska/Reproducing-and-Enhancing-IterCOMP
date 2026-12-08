@@ -8,6 +8,8 @@ safe. A summary table is written to <output-root>/sweep_summary.{json,csv}.
 Conditions (names for --runs):
   baseline       stall_policy=none (original algorithm)
   stop           stall_policy=stop (phase 1)
+  followup_top2  keep the top two when a follow-up finds at least three unseen percentile hits
+  followup_verified  let Mistral choose up to two of the top five at the same gate
   verified       check up to five unseen sentences from the stalled query without rewriting it
   explore_m<k>   stall_policy=explore, explore_top_m=k (phase 2), e.g. explore_m2
   explore_once   add one highest-ranked unseen sentence at the first stall
@@ -36,19 +38,22 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 from benchmark import normalize, read_jsonl
-from itercomp.config import REWRITE_STALL_POLICIES
+from itercomp.config import FOLLOWUP_SELECTION_MIN_HITS, FOLLOWUP_SELECTION_POLICIES, REWRITE_STALL_POLICIES
 from itercomp.telemetry import sum_known
 
 METRICS = ("answer_em", "answer_f1", "support_f1", "all_support_recovered", "compression_ratio",
            "iterations", "llm_calls", "total_llm_tokens", "compressed_context_tokens", "compression_seconds",
            "controller_input_tokens", "controller_output_tokens")
+FOLLOWUP_METRICS = ("followup_gate_passes", "followup_queries_with_missing_phrase",
+                    "followup_queries_with_phrase_hit", "post_gate_queries_with_missing_phrase",
+                    "post_gate_queries_with_phrase_hit", "followup_verifier_fallbacks")
 
 
 def condition_args(name):
     """CLI overrides for a named condition."""
     if name == "baseline":
         return ["--stall-policy", "none"]
-    if name in ("stop", "verified", *REWRITE_STALL_POLICIES):
+    if name in ("stop", "verified", *REWRITE_STALL_POLICIES, *FOLLOWUP_SELECTION_POLICIES):
         return ["--stall-policy", name]
     if name == "explore_once":
         return ["--stall-policy", "explore_once", "--explore-top-m", "1"]
@@ -58,8 +63,8 @@ def condition_args(name):
     match = re.fullmatch(r"control_k(\d+(?:\.\d+)?)", name)
     if match and 0 <= float(match.group(1)) <= 100:
         return ["--stall-policy", "none", "--percentile", match.group(1)]
-    raise ValueError(f"Unknown condition {name!r}; use baseline, stop, verified, explore_m<k>, explore_once, "
-                     f"one_retry, one_retry_verified or control_k<p>")
+    raise ValueError(f"Unknown condition {name!r}; use baseline, stop, verified, followup_top2, followup_verified, "
+                     "explore_m<k>, explore_once, one_retry, one_retry_verified or control_k<p>")
 
 
 def run_status(path):
@@ -109,6 +114,18 @@ def stall_verification(row):
     return row.get("stall_verification") or row.get("stall_rewrite", {}).get("verification")
 
 
+def hop_phrase_locations(row, gold):
+    """Sentence IDs containing normalized hop phrases in their gold paragraphs."""
+    catalog = [(s["id"], s["paragraph_idx"], f" {normalize(s['text'])} ") for s in row["segment_catalog"]]
+    for hop in gold["question_decomposition"]:
+        answer = normalize(hop["answer"])
+        if answer:
+            matches = {sid for sid, pid, text in catalog
+                       if pid == hop["paragraph_support_idx"] and f" {answer} " in text}
+            if matches:
+                yield matches
+
+
 def first_stall_recovery(row, gold):
     """Count immediate evidence gains on completed traces with an observed stall."""
     trace = row.get("iteration_trace", [])
@@ -126,15 +143,9 @@ def first_stall_recovery(row, gold):
     additions = set(added)
     verification = stall_verification(row) or {}
     shortlist = set(verification.get("candidate_evidence_ids", []))
-    catalog = [(s["id"], s["paragraph_idx"], f" {normalize(s['text'])} ") for s in row["segment_catalog"]]
     missing = recovered = shortlisted = 0
-    for hop in gold["question_decomposition"]:
-        answer = normalize(hop["answer"])
-        if not answer:
-            continue
-        matches = {sid for sid, pid, text in catalog
-                   if pid == hop["paragraph_support_idx"] and f" {answer} " in text}
-        if matches and not matches & prior:
+    for matches in hop_phrase_locations(row, gold):
+        if not matches & prior:
             missing += 1
             recovered += bool(matches & additions)
             shortlisted += bool(matches & shortlist)
@@ -143,6 +154,32 @@ def first_stall_recovery(row, gold):
             "first_stall_added_sentences": len(added), "first_stall_missing_hop_phrases": missing,
             "first_stall_recovered_hop_phrases": recovered,
             "verification_shortlist_hop_phrases": shortlisted}
+
+
+def followup_recovery(row, gold):
+    """Score pre-selection retrieval given the evidence available before each query."""
+    counts = Counter()
+    steps = list(row.get("iteration_trace", []))
+    if terminal := row.get("stall"):
+        steps.append(terminal)
+    locations = list(hop_phrase_locations(row, gold))
+    previous = set()
+    previous_pass_met_gate = False
+    for iteration, step in enumerate(steps, start=1):
+        retrieved = set(step["retrieved_evidence_ids"])
+        if iteration > 1:
+            missing = [ids for ids in locations if not ids & previous]
+            if missing:
+                hit = any(ids & retrieved for ids in missing)
+                counts["followup_queries_with_missing_phrase"] += 1
+                counts["followup_queries_with_phrase_hit"] += hit
+                if previous_pass_met_gate:
+                    counts["post_gate_queries_with_missing_phrase"] += 1
+                    counts["post_gate_queries_with_phrase_hit"] += hit
+            previous_pass_met_gate = len(retrieved - previous) >= FOLLOWUP_SELECTION_MIN_HITS
+            counts["followup_gate_passes"] += previous_pass_met_gate
+        previous = set(step.get("accumulated_evidence_ids", previous))
+    return counts
 
 
 def summarize_run(name, run_dir, gold):
@@ -154,7 +191,7 @@ def summarize_run(name, run_dir, gold):
     recovery_fields = ("first_stalls", "first_stalls_with_new_evidence", "first_stalls_with_hop_phrase_gain",
                        "first_stall_added_sentences", "first_stall_missing_hop_phrases",
                        "first_stall_recovered_hop_phrases", "verification_shortlist_hop_phrases")
-    counts = Counter({field: 0 for field in recovery_fields})
+    counts = Counter({field: 0 for field in (*recovery_fields, *FOLLOWUP_METRICS)})
     for row in read_jsonl(run_dir / "predictions.jsonl"):
         counts["n"] += 1
         counts["abstentions"] += row["predicted_answer"] == "" and not row.get("error")
@@ -165,14 +202,19 @@ def summarize_run(name, run_dir, gold):
         stop_reasons[row["stop_reason"]] += 1
         if attempt := row.get("stall_rewrite"):
             rewrite_outcomes[attempt["outcome"]] += 1
-        if verification := stall_verification(row):
+        for verification in (stall_verification(row), *row.get("followup_selections", [])):
+            if not verification or "controller_call_index" not in verification:
+                continue
             verification_outcomes[verification["outcome"]] += 1
+            counts["followup_verifier_fallbacks"] += bool(verification.get("fallback_evidence_ids"))
             calls = row["controller_calls"]
             index = verification["controller_call_index"]
             call = calls[index] if index < len(calls) else {}
             verification_tokens.append(sum_known(call.get("input_tokens"), call.get("output_tokens")))
         if not row.get("error"):
             counts.update(first_stall_recovery(row, gold[row["id"]]))
+            if name in ("stop", *FOLLOWUP_SELECTION_POLICIES):
+                counts.update(followup_recovery(row, gold[row["id"]]))
     n = counts.pop("n")
     total_verification_tokens = sum_known(*verification_tokens)
     return {"run": name, "n": n, **{k: overall.get(k) for k in METRICS},

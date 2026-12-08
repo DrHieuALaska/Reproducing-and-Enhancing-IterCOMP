@@ -1,0 +1,8 @@
+Select up to two candidate sentences that help answer the follow-up. A useful sentence directly answers it or establishes a concrete fact needed to answer it. Check that the fact concerns the correct entity and relationship. Skip sentences that merely mention the topic, answer a different question, or repeat a fact already supplied by a selected sentence. Use only the supplied text.
+
+Follow-up: $question
+
+Candidate sentences:
+$context
+
+Return one listed ID, two distinct listed IDs separated by a comma, or NONE. Examples: S2, S1,S3, NONE. Give only the IDs or NONE.

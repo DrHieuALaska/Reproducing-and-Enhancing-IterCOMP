@@ -9,8 +9,12 @@ import math
 
 REWRITE_STALL_POLICIES = ("one_retry", "one_retry_verified")
 VERIFICATION_STALL_POLICIES = ("verified", "one_retry_verified")
-STALL_POLICIES = ("none", "stop", "explore", "explore_once", "verified", *REWRITE_STALL_POLICIES)
+FOLLOWUP_SELECTION_POLICIES = ("followup_top2", "followup_verified")
+STALL_POLICIES = ("none", "stop", "explore", "explore_once", "verified",
+                  *REWRITE_STALL_POLICIES, *FOLLOWUP_SELECTION_POLICIES)
 STALL_VERIFIER_TOP_K = 5
+FOLLOWUP_SELECTION_MIN_HITS = 3
+FOLLOWUP_KEEP_LIMIT = 2
 
 
 @dataclass
@@ -77,6 +81,7 @@ class AlgorithmConfig:
     # asks for a single rewritten query and re-runs the stalled retrieval.
     # "one_retry_verified" keeps at most one sentence from that retry.
     # "verified" uses the stalled query's ranking instead of rewriting it.
+    # "followup_top2" and "followup_verified" narrow busy follow-up passes and stop on stalls.
     stall_policy: str = "none"
     explore_top_m: int = 2
 
@@ -241,4 +246,13 @@ def compression_settings(config, method, prompt_hashes):
         settings["verification_shortlist_size"] = STALL_VERIFIER_TOP_K
     if method == "itercomp" and config.itercomp.stall_policy in REWRITE_STALL_POLICIES:
         settings["rewrite_prompt_sha256"] = prompt_hashes["controller_rewrite"]
+    if method == "itercomp" and config.itercomp.stall_policy in FOLLOWUP_SELECTION_POLICIES:
+        settings["followup_selection"] = {
+            "min_new_hits": FOLLOWUP_SELECTION_MIN_HITS,
+            "shortlist_size": STALL_VERIFIER_TOP_K,
+            "keep_limit": FOLLOWUP_KEEP_LIMIT,
+        }
+        if config.itercomp.stall_policy == "followup_verified":
+            settings["verification_prompt_sha256"] = prompt_hashes["controller_verify_followup"]
+            settings["followup_selection"]["verification_failure_fallback"] = "top2"
     return settings

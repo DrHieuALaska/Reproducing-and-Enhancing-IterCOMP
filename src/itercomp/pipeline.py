@@ -6,7 +6,10 @@ import time
 import traceback
 from .accumulation import EvidenceAccumulator
 from .backends.base import GenerationFailure
-from .config import REWRITE_STALL_POLICIES, STALL_VERIFIER_TOP_K, VERIFICATION_STALL_POLICIES
+from .config import (
+    FOLLOWUP_KEEP_LIMIT, FOLLOWUP_SELECTION_MIN_HITS, FOLLOWUP_SELECTION_POLICIES,
+    REWRITE_STALL_POLICIES, STALL_VERIFIER_TOP_K, VERIFICATION_STALL_POLICIES,
+)
 from .controller import Controller
 from .decomposition import SentenceDecomposer
 from .filtering import percentile_filter, top_unselected
@@ -29,6 +32,7 @@ class CompressionPipeline:
         policy = config.itercomp.stall_policy
         self.rewrite_prompt = prompts["controller_rewrite"] if policy in REWRITE_STALL_POLICIES else None
         self.verify_prompt = prompts["controller_verify"] if policy in VERIFICATION_STALL_POLICIES else None
+        self.followup_verify_prompt = prompts["controller_verify_followup"] if policy == "followup_verified" else None
         self.controller = Controller(
             controller_backend, prompts["controller"], config.itercomp.controller_retries,
             config.itercomp.answerable_follow_up_policy) if controller_backend else None
@@ -61,18 +65,24 @@ class CompressionPipeline:
             return None
         return rewritten
 
-    def _verify_candidates(self, query, shortlist, catalog, verification):
+    def _verify_candidates(self, query, shortlist, catalog, verification, *, followup_selection=False):
+        prompt = self.followup_verify_prompt if followup_selection else self.verify_prompt
+        max_choices = FOLLOWUP_KEEP_LIMIT if followup_selection else 1
+        call_type = "followup_verify" if followup_selection else "stall_verify"
         verification.update(candidate_evidence_ids=shortlist,
                             controller_call_index=len(self.controller.ledger.calls),
-                            outcome="error", selected_evidence_id=None)
+                            outcome="error")
+        selection_key = "selected_evidence_ids" if followup_selection else "selected_evidence_id"
+        verification[selection_key] = [] if followup_selection else None
         with measured(verification, "wall_seconds", self.config.controller.device):
             try:
                 outcome, selected = self.controller.verify_follow_up(
-                    self.verify_prompt, query, [catalog[sid] for sid in shortlist])
+                    prompt, query, [catalog[sid] for sid in shortlist], max_choices=max_choices, call_type=call_type)
             except GenerationFailure:
-                outcome, selected = "generation_error", None
-        verification.update(outcome=outcome, selected_evidence_id=selected)
-        return [selected] if selected is not None else []
+                outcome, selected = "generation_error", []
+        verification["outcome"] = outcome
+        verification[selection_key] = selected if followup_selection else next(iter(selected), None)
+        return selected
 
     def compress(self, sample, method="itercomp", oracle_support_idxs=None):
         c = self.config
@@ -121,7 +131,24 @@ class CompressionPipeline:
                     ranked, threshold, retrieved = self._retrieve(
                         current_query, iteration, segments, representations, step_times)
                     previous = set(accumulator.ids())
-                    accumulated = accumulator.update(retrieved)
+                    accepted = retrieved
+                    if iteration > 1 and policy in FOLLOWUP_SELECTION_POLICIES:
+                        new_hits = [sid for sid in retrieved if sid not in previous]
+                        if len(new_hits) >= FOLLOWUP_SELECTION_MIN_HITS:
+                            shortlist = new_hits[:STALL_VERIFIER_TOP_K]
+                            selection = {"iteration": iteration, "query": current_query,
+                                         "new_candidate_count": len(new_hits), "candidate_evidence_ids": shortlist}
+                            result.setdefault("followup_selections", []).append(selection)
+                            if self.followup_verify_prompt is not None:
+                                accepted = self._verify_candidates(current_query, shortlist, accumulator.catalog,
+                                                                   selection, followup_selection=True)
+                                if selection["outcome"] in ("invalid_response", "generation_error"):
+                                    accepted = shortlist[:FOLLOWUP_KEEP_LIMIT]
+                                    selection["fallback_evidence_ids"] = accepted
+                            else:
+                                accepted = shortlist[:FOLLOWUP_KEEP_LIMIT]
+                                selection.update(outcome="top2", selected_evidence_ids=accepted)
+                    accumulated = accumulator.update(accepted)
                     explored = None
                     attempt = None
                     verified = []

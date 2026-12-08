@@ -113,15 +113,16 @@ class Controller:
         self.ledger.calls[-1]["rewritten_query"] = rewritten_query
         return rewritten_query
 
-    def verify_follow_up(self, template, question, candidates):
-        """Choose one sentence from this retry's shortlist, or decline."""
+    def verify_follow_up(self, template, question, candidates, *, max_choices=1, call_type="stall_verify"):
+        """Choose sentences from the shortlist, or decline."""
         labels = {f"S{i}": candidate for i, candidate in enumerate(candidates, start=1)}
         context = "\n".join(f"{label}: {sentence.text}" for label, sentence in labels.items())
-        result = self._generate(messages(template, question, context), call_type="stall_verify")
-        choice = result.text.strip().upper()
-        if choice == "NONE":
-            return "none", None
-        if choice not in labels:
-            self.ledger.calls[-1]["parse_error"] = "Expected a listed sentence ID or NONE"
-            return "invalid_response", None
-        return "accepted", labels[choice].id
+        result = self._generate(messages(template, question, context), call_type=call_type)
+        response = result.text.strip().upper()
+        if response == "NONE":
+            return "none", []
+        choices = [value.strip() for value in response.split(",")]
+        if len(choices) > max_choices or len(choices) != len(set(choices)) or not set(choices) <= labels.keys():
+            self.ledger.calls[-1]["parse_error"] = f"Expected up to {max_choices} distinct listed IDs or NONE"
+            return "invalid_response", []
+        return "accepted", [labels[choice].id for choice in choices]

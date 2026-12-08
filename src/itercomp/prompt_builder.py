@@ -12,6 +12,8 @@ def load_prompts(config):
         prompts["controller_rewrite"] = (base / "controller_rewrite.txt").read_text(encoding="utf-8")
     if config.itercomp.stall_policy in VERIFICATION_STALL_POLICIES:
         prompts["controller_verify"] = (base / "controller_verify.txt").read_text(encoding="utf-8")
+    if config.itercomp.stall_policy == "followup_verified":
+        prompts["controller_verify_followup"] = (base / "controller_verify_followup.txt").read_text(encoding="utf-8")
     return prompts
 
 
