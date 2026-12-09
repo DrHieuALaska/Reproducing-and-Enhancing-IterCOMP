@@ -1,0 +1,4 @@
+extends: itercomp_vimqa.yaml
+profile: "VixSTORY Track 1 (original prompts, pinned MuSiQue stack)"
+reader:
+  max_new_tokens: 256

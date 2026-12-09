@@ -214,6 +214,14 @@ def load_config(path, overrides=None, _seen=None):
     seen.add(path)
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     parent = data.pop("extends", None)
+    prompts = data.get("prompts")
+    if isinstance(prompts, dict):
+        for name, value in prompts.items():
+            if isinstance(value, str) and value:
+                prompt = Path(value)
+                relative_to_config = path.parent / prompt
+                if not prompt.is_absolute() and (relative_to_config.is_file() or not prompt.is_file()):
+                    prompts[name] = str(relative_to_config.resolve())
     if parent:
         data = merge_dict(asdict(load_config(path.parent / parent, _seen=seen)), data)
     return config_from_dict(merge_dict(data, overrides or {}))

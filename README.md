@@ -1,5 +1,7 @@
 # MuSiQue-Ans benchmark starter
 
+The [Vietnamese benchmark runbook](docs/vietnamese_benchmarks.md) covers VIMQA, VixSTORY retrieval, staged execution, and paired scoring.
+
 Python 3.10+. The benchmark and diagnostic tools use only the standard library. A modular original IterCOMP implementation is available under `src/itercomp`, with separate cloud GPU compression and reader stages.
 
 Download the exact v1.0 answerable train/dev JSONL files from the [official repository](https://github.com/stonybrooknlp/musique) or [mirror](https://huggingface.co/datasets/voidful/MuSiQue/tree/main). Place under `data/raw/`.

@@ -1,0 +1,13 @@
+extends: itercomp_qwen_qwen.yaml
+profile: "Vietnamese backbone ablation (Qwen controller and reader, original prompts)"
+embedding:
+  revision: 5617a9f61b028005a4858fdac845db406aefb181
+controller:
+  revision: cdbee75f17c01a7cc42f958dc650907174af0554
+reader:
+  revision: cdbee75f17c01a7cc42f958dc650907174af0554
+itercomp:
+  stall_policy: stop
+reference_tokenizer:
+  model_id: meta-llama/Meta-Llama-3-8B-Instruct
+  revision: 8afb486c1db24fe5011ec46dfbe5b5dccdb575c2

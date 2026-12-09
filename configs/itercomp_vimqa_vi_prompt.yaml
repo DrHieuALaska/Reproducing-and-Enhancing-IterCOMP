@@ -1,0 +1,5 @@
+extends: itercomp_vimqa.yaml
+profile: "VIMQA Track 2 (Vietnamese language lock, pinned MuSiQue stack)"
+prompts:
+  controller: prompts/controller_vi.txt
+  reader: prompts/reader_vi.txt

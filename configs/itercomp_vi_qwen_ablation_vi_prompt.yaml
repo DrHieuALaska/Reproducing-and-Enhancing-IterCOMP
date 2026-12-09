@@ -1,0 +1,5 @@
+extends: itercomp_vi_qwen_ablation.yaml
+profile: "Vietnamese backbone ablation (Qwen controller and reader, Vietnamese language lock)"
+prompts:
+  controller: prompts/controller_vi.txt
+  reader: prompts/reader_vi.txt

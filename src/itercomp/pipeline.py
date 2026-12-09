@@ -89,6 +89,8 @@ class CompressionPipeline:
                                                "repeated_query": key in seen_queries,
                                                "retrieved_evidence_ids": retrieved, "threshold": threshold,
                                                **step_times}
+                            if c.itercomp.full_rankings:
+                                result["stall"]["ranked_evidence"] = [asdict(score) for score in ranked]
                             if c.itercomp.stall_policy == "explore":
                                 result["stall"]["candidate_pool_exhausted"] = True
                             result["stop_reason"] = NO_PROGRESS

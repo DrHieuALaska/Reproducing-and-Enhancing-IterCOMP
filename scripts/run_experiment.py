@@ -25,6 +25,8 @@ def main(argv=None):
     parser.add_argument("--seed", type=int)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--trace-verbosity", choices=("full", "compact"))
+    parser.add_argument("--reader-max-new-tokens", type=int)
+    parser.add_argument("--include-context-titles", action="store_true")
     parser.add_argument("--stall-policy", choices=("none", "stop", "explore"),
                         help="stall-aware extension; overrides itercomp.stall_policy")
     parser.add_argument("--explore-top-m", type=int, help="overrides itercomp.explore_top_m")
@@ -44,6 +46,10 @@ def main(argv=None):
                 overrides.setdefault(component, {})[key] = value
     if args.trace_verbosity:
         overrides["itercomp"] = {"full_rankings": args.trace_verbosity == "full"}
+    if args.reader_max_new_tokens is not None:
+        overrides.setdefault("reader", {})["max_new_tokens"] = args.reader_max_new_tokens
+    if args.include_context_titles:
+        overrides["context"] = {"include_titles": True}
     for flag, key in (("stall_policy", "stall_policy"), ("explore_top_m", "explore_top_m"), ("percentile", "percentile")):
         value = getattr(args, flag)
         if value is not None:

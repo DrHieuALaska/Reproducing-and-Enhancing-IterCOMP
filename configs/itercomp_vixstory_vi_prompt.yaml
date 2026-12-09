@@ -1,0 +1,4 @@
+extends: itercomp_vimqa_vi_prompt.yaml
+profile: "VixSTORY Track 2 (Vietnamese language lock, pinned MuSiQue stack)"
+reader:
+  max_new_tokens: 256

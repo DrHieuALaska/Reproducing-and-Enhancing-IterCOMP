@@ -1,0 +1,9 @@
+extends: itercomp_stall_stop.yaml
+profile: "VIMQA Track 1 (original prompts, pinned MuSiQue stack)"
+embedding:
+  revision: 5617a9f61b028005a4858fdac845db406aefb181
+controller:
+  revision: c170c708c41dac9275d15a8fff4eca08d52bab71
+reader:
+  revision: 8afb486c1db24fe5011ec46dfbe5b5dccdb575c2
+  max_new_tokens: 64
