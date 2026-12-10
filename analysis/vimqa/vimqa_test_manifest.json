@@ -1,0 +1,20 @@
+{
+  "dataset": "vimqa",
+  "split": "test",
+  "count": 1003,
+  "source_sha256": {
+    "default": "7073151393be3e468729bc59de1d4b5f40f337f6fdfc2826f5bb5130cd33b2df",
+    "gold_only": "d96de2128d1fa4ab3de6a0ebe93d00f4d2bbe40263f8a9862051fbc790ff7f29"
+  },
+  "sentence_separator": " ",
+  "oracle_exact_matches": 1003,
+  "validation_bundle_sha256": "79d15fec583e53bed7ffb501e88dde7738543ab3035b428a59ad0e9aa87cf3f7",
+  "validation_median_context_chars": 4677,
+  "seed": 42,
+  "subsets": {},
+  "sha256": {
+    "inputs.jsonl": "3aff7c911474e096973f2a4181530b5dbb8489515401e0de8bf6a0fc14ea9c17",
+    "gold.jsonl": "a7c3f33d5eb44998aa88f87e3be76cd629763e3a36dc8aedd616c45e0d924f0b",
+    "sentence_map.jsonl": "52c9f9799b49e96892af364f476e636b0d1e3080cf6ca31af8213eab649b0ae7"
+  }
+}

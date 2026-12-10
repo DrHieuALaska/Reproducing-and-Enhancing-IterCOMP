@@ -1,0 +1,1931 @@
+{
+  "cases": {
+    "A0001": {
+      "id": "q740",
+      "arm": "retrieved_gold",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0002": {
+      "id": "qs_c3087acebc14",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0003": {
+      "id": "qs_e567a14aad65",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0004": {
+      "id": "qs_2a569e16b2c5",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0005": {
+      "id": "q948",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0006": {
+      "id": "qs_5bac73e2d06a",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0007": {
+      "id": "q740",
+      "arm": "raw",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0008": {
+      "id": "qs_ea99477e0aed",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0009": {
+      "id": "q17",
+      "arm": "oracle",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0010": {
+      "id": "qs_334ef96a1385",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0011": {
+      "id": "q4",
+      "arm": "baseline",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0012": {
+      "id": "qs_ea99477e0aed",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0013": {
+      "id": "qs_d6917b7fea01",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0014": {
+      "id": "qs_f71f1faa4e27",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0015": {
+      "id": "qs_c34ab1de6fc1",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0016": {
+      "id": "q884",
+      "arm": "raw",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0017": {
+      "id": "q4",
+      "arm": "raw",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0018": {
+      "id": "q189",
+      "arm": "baseline",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0019": {
+      "id": "qs_334ef96a1385",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0020": {
+      "id": "q117",
+      "arm": "raw",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0021": {
+      "id": "q307",
+      "arm": "oracle",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0022": {
+      "id": "q296",
+      "arm": "baseline",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0023": {
+      "id": "q296",
+      "arm": "retrieved_gold",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0024": {
+      "id": "q911",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0025": {
+      "id": "q993",
+      "arm": "raw",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0026": {
+      "id": "q307",
+      "arm": "retrieved_gold",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0027": {
+      "id": "qs_76a101d224dd",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0028": {
+      "id": "q933",
+      "arm": "baseline",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0029": {
+      "id": "q222",
+      "arm": "retrieved_gold",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0030": {
+      "id": "q72",
+      "arm": "oracle",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0031": {
+      "id": "qs_5bac73e2d06a",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0032": {
+      "id": "q822",
+      "arm": "retrieved_gold",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0033": {
+      "id": "q195",
+      "arm": "retrieved_gold",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0034": {
+      "id": "qs_ea99477e0aed",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0035": {
+      "id": "q181",
+      "arm": "baseline",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0036": {
+      "id": "q86",
+      "arm": "raw",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0037": {
+      "id": "qs_112dbbd78094",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0038": {
+      "id": "q42",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0039": {
+      "id": "qs_f71f1faa4e27",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0040": {
+      "id": "qs_f71f1faa4e27",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0041": {
+      "id": "q549",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0042": {
+      "id": "q222",
+      "arm": "oracle",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0043": {
+      "id": "q244",
+      "arm": "baseline",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0044": {
+      "id": "q535",
+      "arm": "retrieved_gold",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0045": {
+      "id": "q554",
+      "arm": "raw",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0046": {
+      "id": "q195",
+      "arm": "raw",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0047": {
+      "id": "qs_ca14b83784fd",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0048": {
+      "id": "q164",
+      "arm": "raw",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0049": {
+      "id": "q549",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0050": {
+      "id": "q812",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0051": {
+      "id": "qs_d6917b7fea01",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0052": {
+      "id": "qs_38d01b2baf8d",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0053": {
+      "id": "q17",
+      "arm": "baseline",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0054": {
+      "id": "q242",
+      "arm": "baseline",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0055": {
+      "id": "q911",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0056": {
+      "id": "q554",
+      "arm": "baseline",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0057": {
+      "id": "q502",
+      "arm": "oracle",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0058": {
+      "id": "q242",
+      "arm": "retrieved_gold",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0059": {
+      "id": "q195",
+      "arm": "oracle",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0060": {
+      "id": "q42",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0061": {
+      "id": "qs_054cc05d01fc",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0062": {
+      "id": "q222",
+      "arm": "raw",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0063": {
+      "id": "q535",
+      "arm": "baseline",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0064": {
+      "id": "q897",
+      "arm": "oracle",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0065": {
+      "id": "qs_29323adc04b8",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0066": {
+      "id": "q119",
+      "arm": "retrieved_gold",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0067": {
+      "id": "qs_334ef96a1385",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0068": {
+      "id": "q124",
+      "arm": "baseline",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0069": {
+      "id": "qs_ce6d8f1738a9",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0070": {
+      "id": "qs_58de4225ccb1",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0071": {
+      "id": "q17",
+      "arm": "retrieved_gold",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0072": {
+      "id": "qs_334ef96a1385",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0073": {
+      "id": "qs_1342b3bc4b11",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0074": {
+      "id": "q17",
+      "arm": "raw",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0075": {
+      "id": "qs_5bac73e2d06a",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0076": {
+      "id": "qs_c34ab1de6fc1",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0077": {
+      "id": "q117",
+      "arm": "oracle",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0078": {
+      "id": "q622",
+      "arm": "oracle",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0079": {
+      "id": "qs_41f91b52ea56",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0080": {
+      "id": "qs_ce6d8f1738a9",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0081": {
+      "id": "q933",
+      "arm": "oracle",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0082": {
+      "id": "q543",
+      "arm": "raw",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0083": {
+      "id": "q993",
+      "arm": "retrieved_gold",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0084": {
+      "id": "q984",
+      "arm": "oracle",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0085": {
+      "id": "q244",
+      "arm": "retrieved_gold",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0086": {
+      "id": "qs_7425b59f0efe",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0087": {
+      "id": "q189",
+      "arm": "oracle",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0088": {
+      "id": "qs_e7614db15ad0",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0089": {
+      "id": "qs_5bac560c5a3a",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0090": {
+      "id": "q10",
+      "arm": "retrieved_gold",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0091": {
+      "id": "qs_f7e18d4115b6",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0092": {
+      "id": "q124",
+      "arm": "retrieved_gold",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0093": {
+      "id": "q948",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0094": {
+      "id": "q822",
+      "arm": "oracle",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0095": {
+      "id": "q676",
+      "arm": "raw",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0096": {
+      "id": "qs_bde2f4bcdf7a",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0097": {
+      "id": "q543",
+      "arm": "baseline",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0098": {
+      "id": "qs_29323adc04b8",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0099": {
+      "id": "qs_5bac73e2d06a",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0100": {
+      "id": "q740",
+      "arm": "baseline",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0101": {
+      "id": "qs_ef08fec22853",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0102": {
+      "id": "q180",
+      "arm": "raw",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0103": {
+      "id": "qs_58de4225ccb1",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0104": {
+      "id": "q195",
+      "arm": "baseline",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0105": {
+      "id": "q189",
+      "arm": "raw",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0106": {
+      "id": "q566",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0107": {
+      "id": "qs_ed870d78d9ea",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0108": {
+      "id": "qs_112dbbd78094",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0109": {
+      "id": "q242",
+      "arm": "oracle",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0110": {
+      "id": "qs_ce6d8f1738a9",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0111": {
+      "id": "q488",
+      "arm": "retrieved_gold",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0112": {
+      "id": "qs_ea99477e0aed",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0113": {
+      "id": "q180",
+      "arm": "retrieved_gold",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0114": {
+      "id": "qs_c3087acebc14",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0115": {
+      "id": "qs_9aa900a27488",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0116": {
+      "id": "q697",
+      "arm": "raw",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0117": {
+      "id": "qs_c34ab1de6fc1",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0118": {
+      "id": "qs_ffe681d01804",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0119": {
+      "id": "qs_c3087acebc14",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0120": {
+      "id": "q822",
+      "arm": "baseline",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0121": {
+      "id": "qs_d6917b7fea01",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0122": {
+      "id": "q984",
+      "arm": "retrieved_gold",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0123": {
+      "id": "qs_e7614db15ad0",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0124": {
+      "id": "q164",
+      "arm": "baseline",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0125": {
+      "id": "qs_5bac560c5a3a",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0126": {
+      "id": "qs_e7614db15ad0",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0127": {
+      "id": "q222",
+      "arm": "baseline",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0128": {
+      "id": "q543",
+      "arm": "retrieved_gold",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0129": {
+      "id": "qs_2a569e16b2c5",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0130": {
+      "id": "q72",
+      "arm": "retrieved_gold",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0131": {
+      "id": "q181",
+      "arm": "retrieved_gold",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0132": {
+      "id": "q933",
+      "arm": "raw",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0133": {
+      "id": "q915",
+      "arm": "baseline",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0134": {
+      "id": "qs_38d01b2baf8d",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0135": {
+      "id": "q72",
+      "arm": "raw",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0136": {
+      "id": "q307",
+      "arm": "raw",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0137": {
+      "id": "q977",
+      "arm": "baseline",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0138": {
+      "id": "q488",
+      "arm": "raw",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0139": {
+      "id": "q42",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0140": {
+      "id": "qs_f71f1faa4e27",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0141": {
+      "id": "qs_473aa97823e7",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0142": {
+      "id": "qs_76a101d224dd",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0143": {
+      "id": "qs_f7e18d4115b6",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0144": {
+      "id": "q86",
+      "arm": "oracle",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0145": {
+      "id": "q181",
+      "arm": "oracle",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0146": {
+      "id": "q124",
+      "arm": "raw",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0147": {
+      "id": "qs_ef08fec22853",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0148": {
+      "id": "q119",
+      "arm": "baseline",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0149": {
+      "id": "qs_f7e18d4115b6",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0150": {
+      "id": "q322",
+      "arm": "oracle",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0151": {
+      "id": "qs_5bac560c5a3a",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0152": {
+      "id": "q123",
+      "arm": "retrieved_gold",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0153": {
+      "id": "q290",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0154": {
+      "id": "qs_97b32a2d3908",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0155": {
+      "id": "qs_1452447f34bd",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0156": {
+      "id": "q189",
+      "arm": "retrieved_gold",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0157": {
+      "id": "qs_ffe681d01804",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0158": {
+      "id": "qs_ef08fec22853",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0159": {
+      "id": "q566",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0160": {
+      "id": "qs_1342b3bc4b11",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0161": {
+      "id": "q984",
+      "arm": "raw",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0162": {
+      "id": "qs_112dbbd78094",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0163": {
+      "id": "q948",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0164": {
+      "id": "q10",
+      "arm": "raw",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0165": {
+      "id": "q622",
+      "arm": "retrieved_gold",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0166": {
+      "id": "q566",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0167": {
+      "id": "qs_bde2f4bcdf7a",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0168": {
+      "id": "qs_ed870d78d9ea",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0169": {
+      "id": "qs_bde2f4bcdf7a",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0170": {
+      "id": "q180",
+      "arm": "baseline",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0171": {
+      "id": "qs_2a569e16b2c5",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0172": {
+      "id": "qs_7e2ce3849ad8",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0173": {
+      "id": "q977",
+      "arm": "oracle",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0174": {
+      "id": "q646",
+      "arm": "raw",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0175": {
+      "id": "q164",
+      "arm": "retrieved_gold",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0176": {
+      "id": "q119",
+      "arm": "raw",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0177": {
+      "id": "qs_76a101d224dd",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0178": {
+      "id": "qs_9aa900a27488",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0179": {
+      "id": "q911",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0180": {
+      "id": "q549",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0181": {
+      "id": "q543",
+      "arm": "oracle",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0182": {
+      "id": "q117",
+      "arm": "retrieved_gold",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0183": {
+      "id": "q697",
+      "arm": "retrieved_gold",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0184": {
+      "id": "qs_76a101d224dd",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0185": {
+      "id": "qs_e567a14aad65",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0186": {
+      "id": "q622",
+      "arm": "baseline",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0187": {
+      "id": "q241",
+      "arm": "retrieved_gold",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0188": {
+      "id": "q554",
+      "arm": "retrieved_gold",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0189": {
+      "id": "q10",
+      "arm": "oracle",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0190": {
+      "id": "q897",
+      "arm": "raw",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0191": {
+      "id": "q622",
+      "arm": "raw",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0192": {
+      "id": "qs_f7e18d4115b6",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0193": {
+      "id": "q646",
+      "arm": "retrieved_gold",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0194": {
+      "id": "q993",
+      "arm": "baseline",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0195": {
+      "id": "qs_1452447f34bd",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0196": {
+      "id": "qs_112dbbd78094",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0197": {
+      "id": "q884",
+      "arm": "retrieved_gold",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0198": {
+      "id": "q241",
+      "arm": "baseline",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0199": {
+      "id": "qs_97b32a2d3908",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0200": {
+      "id": "q915",
+      "arm": "oracle",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0201": {
+      "id": "q646",
+      "arm": "baseline",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0202": {
+      "id": "qs_cdcd7b57d666",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0203": {
+      "id": "q697",
+      "arm": "oracle",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0204": {
+      "id": "qs_1342b3bc4b11",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0205": {
+      "id": "qs_58de4225ccb1",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0206": {
+      "id": "qs_97b32a2d3908",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0207": {
+      "id": "q676",
+      "arm": "oracle",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0208": {
+      "id": "q848",
+      "arm": "retrieved_gold",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0209": {
+      "id": "q676",
+      "arm": "retrieved_gold",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0210": {
+      "id": "qs_c34ab1de6fc1",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0211": {
+      "id": "q848",
+      "arm": "raw",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0212": {
+      "id": "q86",
+      "arm": "baseline",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0213": {
+      "id": "q124",
+      "arm": "oracle",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0214": {
+      "id": "qs_7425b59f0efe",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0215": {
+      "id": "qs_054cc05d01fc",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0216": {
+      "id": "q180",
+      "arm": "oracle",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0217": {
+      "id": "qs_7425b59f0efe",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0218": {
+      "id": "qs_9aa900a27488",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0219": {
+      "id": "q933",
+      "arm": "retrieved_gold",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0220": {
+      "id": "qs_bde2f4bcdf7a",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0221": {
+      "id": "qs_38d01b2baf8d",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0222": {
+      "id": "qs_ca14b83784fd",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0223": {
+      "id": "qs_ca14b83784fd",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0224": {
+      "id": "q502",
+      "arm": "baseline",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0225": {
+      "id": "q10",
+      "arm": "baseline",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0226": {
+      "id": "q993",
+      "arm": "oracle",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0227": {
+      "id": "q181",
+      "arm": "raw",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0228": {
+      "id": "qs_1452447f34bd",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0229": {
+      "id": "qs_5bac560c5a3a",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0230": {
+      "id": "q244",
+      "arm": "raw",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0231": {
+      "id": "q884",
+      "arm": "oracle",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0232": {
+      "id": "q848",
+      "arm": "oracle",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0233": {
+      "id": "qs_41f91b52ea56",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0234": {
+      "id": "q4",
+      "arm": "retrieved_gold",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0235": {
+      "id": "q290",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0236": {
+      "id": "qs_473aa97823e7",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0237": {
+      "id": "q502",
+      "arm": "retrieved_gold",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0238": {
+      "id": "q915",
+      "arm": "retrieved_gold",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0239": {
+      "id": "q123",
+      "arm": "oracle",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0240": {
+      "id": "qs_ef08fec22853",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0241": {
+      "id": "qs_cdcd7b57d666",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0242": {
+      "id": "q307",
+      "arm": "baseline",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0243": {
+      "id": "q884",
+      "arm": "baseline",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0244": {
+      "id": "q915",
+      "arm": "raw",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0245": {
+      "id": "qs_7e2ce3849ad8",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0246": {
+      "id": "q42",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0247": {
+      "id": "q290",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0248": {
+      "id": "q948",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0249": {
+      "id": "q119",
+      "arm": "oracle",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0250": {
+      "id": "qs_ed870d78d9ea",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0251": {
+      "id": "q322",
+      "arm": "raw",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0252": {
+      "id": "q164",
+      "arm": "oracle",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0253": {
+      "id": "qs_29323adc04b8",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0254": {
+      "id": "qs_ffe681d01804",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0255": {
+      "id": "q4",
+      "arm": "oracle",
+      "hop_level": 2,
+      "scope": "cross"
+    },
+    "A0256": {
+      "id": "qs_473aa97823e7",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0257": {
+      "id": "q566",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0258": {
+      "id": "q488",
+      "arm": "oracle",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0259": {
+      "id": "q646",
+      "arm": "oracle",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0260": {
+      "id": "q123",
+      "arm": "baseline",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0261": {
+      "id": "q554",
+      "arm": "oracle",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0262": {
+      "id": "qs_e567a14aad65",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0263": {
+      "id": "qs_1452447f34bd",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0264": {
+      "id": "q977",
+      "arm": "retrieved_gold",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0265": {
+      "id": "qs_29323adc04b8",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0266": {
+      "id": "qs_9aa900a27488",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0267": {
+      "id": "q86",
+      "arm": "retrieved_gold",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0268": {
+      "id": "qs_ca14b83784fd",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0269": {
+      "id": "q848",
+      "arm": "baseline",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0270": {
+      "id": "q535",
+      "arm": "raw",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0271": {
+      "id": "q822",
+      "arm": "raw",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0272": {
+      "id": "q322",
+      "arm": "baseline",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0273": {
+      "id": "q549",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0274": {
+      "id": "qs_ce6d8f1738a9",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0275": {
+      "id": "q911",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0276": {
+      "id": "q740",
+      "arm": "oracle",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0277": {
+      "id": "qs_97b32a2d3908",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0278": {
+      "id": "q812",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0279": {
+      "id": "qs_ed870d78d9ea",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0280": {
+      "id": "q502",
+      "arm": "raw",
+      "hop_level": 5,
+      "scope": "cross"
+    },
+    "A0281": {
+      "id": "qs_41f91b52ea56",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0282": {
+      "id": "q296",
+      "arm": "oracle",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0283": {
+      "id": "q535",
+      "arm": "oracle",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0284": {
+      "id": "qs_1342b3bc4b11",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0285": {
+      "id": "q812",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0286": {
+      "id": "qs_c3087acebc14",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0287": {
+      "id": "qs_e7614db15ad0",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0288": {
+      "id": "q241",
+      "arm": "oracle",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0289": {
+      "id": "q676",
+      "arm": "baseline",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0290": {
+      "id": "qs_ffe681d01804",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0291": {
+      "id": "qs_41f91b52ea56",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0292": {
+      "id": "q244",
+      "arm": "oracle",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0293": {
+      "id": "qs_cdcd7b57d666",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0294": {
+      "id": "q117",
+      "arm": "baseline",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0295": {
+      "id": "q123",
+      "arm": "raw",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0296": {
+      "id": "qs_7e2ce3849ad8",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0297": {
+      "id": "qs_cdcd7b57d666",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0298": {
+      "id": "q72",
+      "arm": "baseline",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0299": {
+      "id": "qs_38d01b2baf8d",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0300": {
+      "id": "qs_e567a14aad65",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0301": {
+      "id": "q488",
+      "arm": "baseline",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0302": {
+      "id": "qs_054cc05d01fc",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0303": {
+      "id": "q242",
+      "arm": "raw",
+      "hop_level": 4,
+      "scope": "cross"
+    },
+    "A0304": {
+      "id": "q322",
+      "arm": "retrieved_gold",
+      "hop_level": 1,
+      "scope": "within"
+    },
+    "A0305": {
+      "id": "q897",
+      "arm": "baseline",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0306": {
+      "id": "q697",
+      "arm": "baseline",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0307": {
+      "id": "qs_054cc05d01fc",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0308": {
+      "id": "q290",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0309": {
+      "id": "q296",
+      "arm": "raw",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0310": {
+      "id": "qs_473aa97823e7",
+      "arm": "oracle",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0311": {
+      "id": "qs_7e2ce3849ad8",
+      "arm": "retrieved_gold",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0312": {
+      "id": "q977",
+      "arm": "raw",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0313": {
+      "id": "q897",
+      "arm": "retrieved_gold",
+      "hop_level": 5,
+      "scope": "within"
+    },
+    "A0314": {
+      "id": "qs_2a569e16b2c5",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0315": {
+      "id": "qs_d6917b7fea01",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0316": {
+      "id": "q812",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "within"
+    },
+    "A0317": {
+      "id": "q984",
+      "arm": "baseline",
+      "hop_level": 2,
+      "scope": "within"
+    },
+    "A0318": {
+      "id": "qs_7425b59f0efe",
+      "arm": "baseline",
+      "hop_level": 3,
+      "scope": "cross"
+    },
+    "A0319": {
+      "id": "q241",
+      "arm": "raw",
+      "hop_level": 4,
+      "scope": "within"
+    },
+    "A0320": {
+      "id": "qs_58de4225ccb1",
+      "arm": "raw",
+      "hop_level": 3,
+      "scope": "cross"
+    }
+  },
+  "bundle_sha256": "964dd1565291c4eb1ed07a38d0dc8a364e193ef62f55435d1b1950eb760a3a72",
+  "predictions_sha256": {
+    "raw": "b98ac515732a6b5101daf9069c47a0f8726657e45959dbde4416ea536d9301e0",
+    "baseline": "44a6d14fbbc7c06ee33f5367b308dc108d64b0f2b4fd677f8dfdd3154e0464f5",
+    "oracle": "d6ab199ddcdd0d74290a14599f12f0039fe3ed22bb712ac6f532c92cb9b784c5",
+    "retrieved_gold": "5707e32b356cb8b4b274d7d244e33ec0a4306b2c4be9a984e5769ceff004f0b2"
+  }
+}

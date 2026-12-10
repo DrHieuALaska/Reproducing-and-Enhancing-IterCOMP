@@ -1,0 +1,82 @@
+{
+  "dataset": "vixstory",
+  "split": "validation",
+  "count": 246,
+  "retrievers": {
+    "bm25": {
+      "settings": {
+        "k1": 1.5,
+        "b": 0.75,
+        "tokenizer": "NFC, casefold, discard Unicode punctuation, Unicode words",
+        "fields": [
+          "text"
+        ],
+        "tie_break": "passage_id"
+      },
+      "index_seconds": 1.724366098000246,
+      "ranked_ids_sha256": {
+        "10": "f99078c5584e266f3d84ba9a5ddc611f7d73c67533fbf7ff0bd38dada2808e0d",
+        "15": "7cc94be7d2d6b5bb2e4df3bf415d9e7e13d7917ec3806d46b5b65a5db7560c95"
+      },
+      "evaluation": {
+        "10": {
+          "n": 246,
+          "recall_at_k": 0.45528455284552843,
+          "all_support_in_pool": 0.3861788617886179,
+          "no_gold_in_pool": 0.4715447154471545
+        },
+        "15": {
+          "n": 246,
+          "recall_at_k": 0.4959349593495935,
+          "all_support_in_pool": 0.42276422764227645,
+          "no_gold_in_pool": 0.4268292682926829
+        }
+      }
+    },
+    "hybrid": {
+      "settings": {
+        "embedding": {
+          "backend": "bge_m3",
+          "model_id": "BAAI/bge-m3",
+          "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+          "dtype": "float16",
+          "batch_size": 16,
+          "max_length": 8192,
+          "normalize_embeddings": true,
+          "include_titles": false,
+          "truncation_policy": "error"
+        },
+        "dense_weight": 0.6,
+        "sparse_weight": 0.4,
+        "score": "weighted sum of dense and sparse dot products",
+        "fields": [
+          "text"
+        ],
+        "tie_break": "passage_id"
+      },
+      "index_seconds": 261.1359818059991,
+      "ranked_ids_sha256": {
+        "10": "32e1eb0f0596f4cf513e6d01b0a48bd0fc6bd9b59ee441dd2e1430caed13ded8",
+        "15": "25718002483caa2cf03ef684f5f312b8a010f4096c1dde128ed2eeaff89ca465"
+      },
+      "evaluation": {
+        "10": {
+          "n": 246,
+          "recall_at_k": 0.4078590785907859,
+          "all_support_in_pool": 0.34146341463414637,
+          "no_gold_in_pool": 0.516260162601626
+        },
+        "15": {
+          "n": 246,
+          "recall_at_k": 0.44715447154471544,
+          "all_support_in_pool": 0.37398373983739835,
+          "no_gold_in_pool": 0.4715447154471545
+        }
+      }
+    }
+  },
+  "source_sha256": {
+    "qa": "db356de42e18b1b4f3a9150852702c406188bbf95a2b1524b52084f310ca6ab7",
+    "corpus": "5b1222dcdb0807544c9634b4f3816adc8eea8992ab0b83dffae08dc0db9bbf0a"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "configuration": {
+    "dataset": "vimqa",
+    "track": "transfer",
+    "reader_cap": 64,
+    "context": {
+      "include_titles": false,
+      "separator": "\n",
+      "order": "source"
+    },
+    "context_tokenizer": {
+      "model_id": "meta-llama/Meta-Llama-3-8B-Instruct",
+      "revision": "8afb486c1db24fe5011ec46dfbe5b5dccdb575c2",
+      "synthetic": false
+    },
+    "reader_prompt_sha256": "2ef90de3b867e1a085e6bd13999cfb2869235ff7b2cb110871fe684c2c6bc6e2",
+    "controller_prompt_sha256": "f3767d1993f9235d4053a232ba7fb85ad95696cfbb184d32d08727b0d35ebd96",
+    "retriever": null
+  },
+  "validation_bundle_sha256": "79d15fec583e53bed7ffb501e88dde7738543ab3035b428a59ad0e9aa87cf3f7",
+  "transfer_report_sha256": "bc01917c93ff9915036a7b5809a9a05ea8d7d2f542a3d1ce6a08378c9196badc",
+  "selected_report_sha256": "bc01917c93ff9915036a7b5809a9a05ea8d7d2f542a3d1ce6a08378c9196badc",
+  "review": "Reviewed VIMQA 60-row validation pilot across transfer, vi-prompt, and qwen-ablation-vi-prompt. Transfer passes 5/6 probes: 0 truncations, 84.83% sentence recall (hybrid 84.83% > dense-only 82.33%), 0.0% controller parse errors, 48.33% no_progress (24/29 complete evidence, 68.67% controller calls saved), 0.0% reader cap hits at cap=64, 15.84% pooled context retention, and 0.931x Raw total LLM tokens. Follow-up English drift is 79.37% under transfer and remains 71.83% under vi-prompt while vi-prompt lowers sentence recall (83.17%), doubles format warnings (13.13%), and raises LLM tokens to 1.013x Raw. Qwen3-4B + vi-prompt eliminates English drift (0.0%) and cuts LLM tokens to 0.476x Raw, but stalls early (66.67% pass-two immediate stall, +0.017 gold added, 78.17% sentence recall) and produces verbose answers (5.0-6.7% cap hits, -2.11 F1 vs Raw). Retaining Track 1 (transfer) with cap=64 and include_titles=False for primary held-out VIMQA test comparison against MuSiQue-Ans."
+}

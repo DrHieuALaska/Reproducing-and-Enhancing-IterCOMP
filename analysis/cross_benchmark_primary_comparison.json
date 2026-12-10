@@ -1,0 +1,218 @@
+{
+  "comparison_scope": "primary",
+  "vimqa": {
+    "n": 1003,
+    "official_n": 1003,
+    "track": "transfer",
+    "subset": null,
+    "pilot_lock_sha256": "adb8ad0974703d68633ff908e70bec0c4f01d440ca869731a13935d8ffdb7a62",
+    "compression_gain": {
+      "delta_f1": 0.02311289844909753,
+      "paired_ci95": [
+        0.0016140626106438682,
+        0.04424385353106322
+      ],
+      "pooled_context_retention": 0.16100983978350453,
+      "non_boolean": {
+        "n": 701,
+        "delta": 0.033070238437153815,
+        "paired_ci95": [
+          0.0028053577412051845,
+          0.06355925773213972
+        ],
+        "cluster_ci95": [
+          0.0025964252006066067,
+          0.0642759075622317
+        ],
+        "pooled_context_retention": 0.15946423596507553
+      },
+      "abstention_by_arm": {
+        "raw": 0.288135593220339,
+        "baseline": 0.17547357926221335,
+        "oracle": 0.09571286141575275
+      }
+    },
+    "oracle_recovery": {
+      "baseline_over_oracle": 0.7697730250521354,
+      "oracle_minus_baseline_f1": 0.1080784623093742,
+      "retrieved_gold_decomposition": {}
+    },
+    "token_economy": {
+      "baseline_over_raw_llm_tokens": 1.0065550101068437
+    },
+    "stall": {
+      "no_progress_rate": 0.3818544366899302,
+      "iterations": 1.5912263210368893,
+      "controller_calls_saved_vs_cap": 0.6817547357926221
+    },
+    "hop_and_failure": {
+      "hop_level": {},
+      "labeled_paragraphs": {
+        "1": {
+          "n": 385,
+          "baseline_f1": 0.5834817521068182,
+          "delta_f1_vs_raw": -0.009499908653798078
+        },
+        "2": {
+          "n": 618,
+          "baseline_f1": 0.22299068946786543,
+          "delta_f1_vs_raw": 0.043429938472746094
+        }
+      },
+      "parse_error_rate": 0.0,
+      "english_followup_rate": 0.8087044534412956,
+      "abstention_rate": 0.17547357926221335,
+      "failure_modes": {
+        "compression_loss_with_english_drift": 75,
+        "reader_error_candidate": 370,
+        "abstention_with_evidence": 100,
+        "compression_loss": 124
+      }
+    }
+  },
+  "vixstory": {
+    "n": 1700,
+    "official_n": 1700,
+    "track": "transfer",
+    "subset": null,
+    "pilot_lock_sha256": "926b92d9e6d1e6294501d6063cf712994cb79e5fce31b42654acc639e458b8bf",
+    "compression_gain": {
+      "delta_f1": 0.09528470694536638,
+      "paired_ci95": [
+        0.08582969140911638,
+        0.10498631282072698
+      ],
+      "pooled_context_retention": 0.3293727531266079,
+      "non_boolean": null,
+      "abstention_by_arm": {
+        "raw": 0.9415744157441575,
+        "baseline": 0.6519174041297935,
+        "oracle": 0.5106257378984652
+      }
+    },
+    "oracle_recovery": {
+      "baseline_over_oracle": 0.5523555650797304,
+      "oracle_minus_baseline_f1": 0.08913070595290756,
+      "retrieved_gold_decomposition": {
+        "oracle_minus_retrieved_gold": {
+          "n": 1700,
+          "delta": 0.05785732085225855,
+          "paired_ci95": [
+            0.047802821939193475,
+            0.06775858336981064
+          ],
+          "cluster_ci95": [
+            0.05070244953459473,
+            0.06542777240719186
+          ]
+        },
+        "retrieved_gold_minus_baseline": {
+          "n": 1700,
+          "delta": 0.031273385100649004,
+          "paired_ci95": [
+            0.02217591817389527,
+            0.04014833626746615
+          ],
+          "cluster_ci95": [
+            0.024951928309509836,
+            0.03780201728662219
+          ]
+        }
+      }
+    },
+    "token_economy": {
+      "baseline_over_raw_llm_tokens": 1.394396947267506
+    },
+    "stall": {
+      "no_progress_rate": 0.13176470588235295,
+      "iterations": 1.3511764705882352,
+      "controller_calls_saved_vs_cap": 0.7295294117647059
+    },
+    "hop_and_failure": {
+      "hop_level": {
+        "1": {
+          "n": 212,
+          "baseline_f1": 0.348485758432162,
+          "delta_f1_vs_raw": 0.2890845228027779
+        },
+        "2": {
+          "n": 206,
+          "baseline_f1": 0.1403520412466375,
+          "delta_f1_vs_raw": 0.11734470572652744
+        },
+        "3": {
+          "n": 883,
+          "baseline_f1": 0.04560559088700248,
+          "delta_f1_vs_raw": 0.03893012976348249
+        },
+        "4": {
+          "n": 196,
+          "baseline_f1": 0.11108671439676229,
+          "delta_f1_vs_raw": 0.10575361505957409
+        },
+        "5": {
+          "n": 203,
+          "baseline_f1": 0.10902172837350396,
+          "delta_f1_vs_raw": 0.10552739143072762
+        }
+      },
+      "labeled_paragraphs": {},
+      "parse_error_rate": 0.001176470588235294,
+      "english_followup_rate": 0.8637992831541219,
+      "abstention_rate": 0.6519174041297935,
+      "failure_modes": {
+        "reader_error_candidate": 187,
+        "stage_1_retrieval_miss": 1425,
+        "abstention_with_evidence": 38,
+        "compression_loss": 44,
+        "compression_loss_with_english_drift": 1,
+        "infrastructure_or_controller": 5
+      }
+    }
+  },
+  "musique_ans": {
+    "n": 2417,
+    "split": "dev",
+    "reader_prompt": "original",
+    "compression_gain": {
+      "delta_f1": 0.1117,
+      "paired_ci95": null,
+      "pooled_context_retention": 0.18494833266442917,
+      "abstention_by_arm": {
+        "raw": 0.844435250310302,
+        "baseline": 0.6077782374844849,
+        "oracle": 0.3822920976417046
+      }
+    },
+    "oracle_recovery": {
+      "baseline_over_oracle": 0.45338767193071833,
+      "oracle_minus_baseline_f1": 0.2146
+    },
+    "token_economy": {
+      "baseline_over_raw_llm_tokens": 0.9474257451116065
+    },
+    "stall": {
+      "no_progress_rate": 0.7352089366983864,
+      "iterations": 2.4567645841952834,
+      "controller_calls_saved_vs_cap": 0.5086470831609433,
+      "controller_calls_saved_vs_original": 0.42017381115125474
+    },
+    "hop_and_failure": {
+      "hop_level": {
+        "2": {
+          "baseline_f1": 0.2338
+        },
+        "3": {
+          "baseline_f1": 0.1381
+        },
+        "4": {
+          "baseline_f1": 0.0806
+        }
+      },
+      "parse_error_rate": 0.0008274720728175424,
+      "abstention_rate": 0.6077782374844849,
+      "english_followup_rate": null,
+      "failure_modes": null
+    }
+  }
+}

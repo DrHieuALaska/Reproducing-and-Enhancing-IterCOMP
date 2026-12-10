@@ -1,0 +1,47 @@
+{
+  "dataset": "vixstory",
+  "split": "validation",
+  "count": 246,
+  "corpus_count": 3462,
+  "full_gold_exact_matches": 246,
+  "retriever": {
+    "method": "bm25",
+    "k": 10,
+    "settings": {
+      "k1": 1.5,
+      "b": 0.75,
+      "tokenizer": "NFC, casefold, discard Unicode punctuation, Unicode words",
+      "fields": [
+        "text"
+      ],
+      "tie_break": "passage_id"
+    },
+    "validation_report_sha256": "7bf8c131145a930c43f40a445680f8105903dd5c5c43c5b49f9b7f6c2a392d26"
+  },
+  "index_seconds": 1.715501189000861,
+  "source_sha256": {
+    "qa": "db356de42e18b1b4f3a9150852702c406188bbf95a2b1524b52084f310ca6ab7",
+    "corpus": "5b1222dcdb0807544c9634b4f3816adc8eea8992ab0b83dffae08dc0db9bbf0a"
+  },
+  "validation_bundle_sha256": null,
+  "pool_metrics": {
+    "n": 246,
+    "recall_at_k": 0.45528455284552843,
+    "all_support_in_pool": 0.3861788617886179,
+    "no_gold_in_pool": 0.4715447154471545
+  },
+  "seed": 42,
+  "subsets": {
+    "pilot_ids.json": 60,
+    "dry_run_ids.json": 10
+  },
+  "sha256": {
+    "inputs.jsonl": "863d3d3c2968dab0d965bbeb19175bd0b180ec0e833515b92f5f3b18fc5da679",
+    "full_gold_inputs.jsonl": "42dbd79fe0d8bd507ba32202f0bc748dd8e8904906d1aef3473341842e59cf6f",
+    "gold.jsonl": "a51e19ff9b7518b671dd298228dfe8842a5c59b8d505a6b8b3c6eb781d87da67",
+    "pool_sidecar.jsonl": "85a886f5663a817ceb9108995faba328133d62c3a23c8d8c53e601931a490f97",
+    "retrieved_gold_inputs.jsonl": "7a008064a4e3f86e6f36ca1fbf4fad09fb373843c2709bb766069cf7d8a33846",
+    "pilot_ids.json": "672de93ff638699188d1812f7cd9066b1a0f52482ec6db47a5b50054035cd504",
+    "dry_run_ids.json": "ef7e125095a37b5cbe2256f397b6be8fc030b722b32769727e3d284b54850c17"
+  }
+}

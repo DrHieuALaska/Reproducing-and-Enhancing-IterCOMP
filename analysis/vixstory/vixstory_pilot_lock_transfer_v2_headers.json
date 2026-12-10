@@ -1,0 +1,37 @@
+{
+  "configuration": {
+    "dataset": "vixstory",
+    "track": "transfer",
+    "reader_cap": 256,
+    "context": {
+      "include_titles": true,
+      "separator": "\n",
+      "order": "source"
+    },
+    "context_tokenizer": {
+      "model_id": "meta-llama/Meta-Llama-3-8B-Instruct",
+      "revision": "8afb486c1db24fe5011ec46dfbe5b5dccdb575c2",
+      "synthetic": false
+    },
+    "reader_prompt_sha256": "2ef90de3b867e1a085e6bd13999cfb2869235ff7b2cb110871fe684c2c6bc6e2",
+    "controller_prompt_sha256": "f3767d1993f9235d4053a232ba7fb85ad95696cfbb184d32d08727b0d35ebd96",
+    "retriever": {
+      "method": "bm25",
+      "k": 10,
+      "settings": {
+        "k1": 1.5,
+        "b": 0.75,
+        "tokenizer": "NFC, casefold, discard Unicode punctuation, Unicode words",
+        "fields": [
+          "text"
+        ],
+        "tie_break": "passage_id"
+      },
+      "validation_report_sha256": "7bf8c131145a930c43f40a445680f8105903dd5c5c43c5b49f9b7f6c2a392d26"
+    }
+  },
+  "validation_bundle_sha256": "15fc362561daac3c86ca7b762de4fce14f9d51952a1cb395f18ce588beef4441",
+  "transfer_report_sha256": "353281964b371231b3f7f211efa9f820e6131fc2e3a1927dbe4eec818accf437",
+  "selected_report_sha256": "353281964b371231b3f7f211efa9f820e6131fc2e3a1927dbe4eec818accf437",
+  "review": "Stage-1 validation retrieval (n=246) selected BM25@10 over BM25@15 and hybrid@10/15: BM25@10 beats hybrid@10 on all metrics (Recall@10 45.53% vs 40.79%, all-support 38.62% vs 34.15%, zero-gold 47.15% vs 51.63%) while keeping Llama-3 raw context within its 8192-token limit (mean 4465, p95 6280, only 4/246 >7936 vs 32/246 for BM25@15 with headers). Reviewed VixSTORY 60-row validation pilot across transfer (headers=False), transfer (headers=True), vi-prompt (headers=True), and qwen-ablation-vi-prompt (headers=True) at cap=256. Adding [Institution | Title] headers fixed the inverted oracle seen without headers (baseline 21.06% > oracle 18.75%, recovery 112.3%), restoring monotonic ordering (Oracle 23.01% > Retrieved Gold 21.01% > Baseline 18.22% >> Raw 5.91%; +12.32 pp vs Raw, paired CI [+5.65, +19.24], oracle recovery 79.2%) and better abstention calibration on pool_coverage=none (70% vs 55%). Transfer with headers passes 5/6 probes: 0 truncations, 87.50% conditional support retention, 0.0% parse errors (42.47% format warnings), 5.0% no_progress (0.0% pass-two immediate stall, 75.67% calls saved), <=3.39% cap hits at cap=256, 27.22% pooled retention, and 1.021x Raw LLM tokens. English follow-up drift is 87.50% (0.0 follow-up gold added) and worsens under vi-prompt to 92.59% (still 0.0 gold added), while vi-prompt raises format warnings to 58.02%, increases LLM tokens to 1.121x Raw, and degrades empty-context abstention (45% on pool_coverage=none retrieved_gold vs 70% in transfer). Qwen3-4B + vi-prompt eliminates English drift (0.0%, 35/35 Vietnamese) and format warnings (0.0%), adds +0.017 follow-up gold (90.0% conditional support retention), cuts total LLM tokens to 0.698x Raw, and gains +4.77 pp on pool_coverage=all (56.32% vs 51.55% Raw), but yields -1.99 pp overall (paired CI [-6.70, +2.25]) due to stricter baseline abstention on pool_coverage=none (60% vs 40% Raw). Retaining Track 1 (transfer) with BM25@10, cap=256, and include_titles=True for primary held-out VixSTORY test comparison against VIMQA and MuSiQue-Ans."
+}
