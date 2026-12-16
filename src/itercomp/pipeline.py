@@ -15,6 +15,26 @@ from .stopping import NO_PROGRESS, stalled, stop_reason
 from .telemetry import measured, sum_known
 
 
+def _expand_neighbors(ids, segments, window):
+    """Expand selected IDs by +/- window adjacent segments within the same paragraph."""
+    if window <= 0 or not ids:
+        return list(ids)
+    id_to_index = {segment.id: idx for idx, segment in enumerate(segments)}
+    expanded = []
+    seen = set()
+    for sid in ids:
+        center = id_to_index[sid]
+        paragraph_idx = segments[center].paragraph_idx
+        for offset in range(-window, window + 1):
+            neighbor = center + offset
+            if 0 <= neighbor < len(segments) and segments[neighbor].paragraph_idx == paragraph_idx:
+                nid = segments[neighbor].id
+                if nid not in seen:
+                    seen.add(nid)
+                    expanded.append(nid)
+    return expanded
+
+
 class CompressionPipeline:
     def __init__(self, config, prompts, encoder=None, controller_backend=None):
         self.config = config
@@ -72,17 +92,24 @@ class CompressionPipeline:
                     with measured(step_times, "filter_seconds", "cpu"):
                         ranked = score_evidence(query, representations, segments, c.itercomp.semantic_weight)
                         threshold, retrieved = percentile_filter(ranked, c.itercomp.percentile, c.itercomp.percentile_method)
+                        if c.itercomp.neighbor_window > 0:
+                            retrieved = _expand_neighbors(retrieved, segments, c.itercomp.neighbor_window)
                         previous = set(accumulator.ids())
                         accumulated = accumulator.update(retrieved)
                     explored = None
                     if c.itercomp.stall_policy != "none" and stalled(iteration, accumulated, previous):
                         # Same evidence as the last judged pass, hence the identical controller
                         # prompt. "stop" skips that redundant call. "explore" adds the best-ranked
-                        # unselected sentences for this query first; with nothing left to add it
-                        # stops the same way. A stop ends the trace at the last judged pass and
-                        # logs this filter pass under "stall".
-                        if c.itercomp.stall_policy == "explore":
+                        # unselected sentences for this query first; with nothing left to add (or
+                        # once max_explore_passes is exhausted) it stops the same way. A stop ends
+                        # the trace at the last judged pass and logs this filter pass under "stall".
+                        explore_budget_left = (c.itercomp.max_explore_passes is None
+                                               or result.get("explore_passes", 0) < c.itercomp.max_explore_passes)
+                        if c.itercomp.stall_policy == "explore" and explore_budget_left:
                             explored = top_unselected(ranked, accumulated, c.itercomp.explore_top_m)
+                            if explored and c.itercomp.neighbor_window > 0:
+                                explored = [sid for sid in _expand_neighbors(explored, segments, c.itercomp.neighbor_window)
+                                            if sid not in set(accumulated)]
                         if not explored:
                             key = " ".join(re.findall(r"\w+", current_query.casefold()))
                             result["stall"] = {"detected_at_iteration": iteration, "query": current_query,
@@ -92,11 +119,14 @@ class CompressionPipeline:
                             if c.itercomp.full_rankings:
                                 result["stall"]["ranked_evidence"] = [asdict(score) for score in ranked]
                             if c.itercomp.stall_policy == "explore":
-                                result["stall"]["candidate_pool_exhausted"] = True
+                                if explore_budget_left:
+                                    result["stall"]["candidate_pool_exhausted"] = True
+                                else:
+                                    result["stall"]["explore_budget_exhausted"] = True
                             result["stop_reason"] = NO_PROGRESS
                             break
                         percentile_retrieved = retrieved
-                        retrieved = retrieved + explored
+                        retrieved = list(dict.fromkeys([*retrieved, *explored]))
                         accumulated = accumulator.update(explored)
                         result["explore_passes"] = result.get("explore_passes", 0) + 1
                     context = render_segments(accumulator.segments(), c.context)
@@ -202,8 +232,11 @@ class ReaderPipeline:
             record["stop_reason"] = "error"
         finally:
             ledger = self.reader.ledger
-            record.update(reader_input_tokens=ledger.total("input_tokens"),
-                          reader_output_tokens=ledger.total("output_tokens"),
+            # If the reader failed before invoking the backend (e.g. context-limit rejection),
+            # report unknown (None) token usage rather than 0 so errored rows never skew means.
+            failed_without_call = bool(record.get("error")) and not ledger.calls
+            record.update(reader_input_tokens=None if failed_without_call else ledger.total("input_tokens"),
+                          reader_output_tokens=None if failed_without_call else ledger.total("output_tokens"),
                           reader_llm_calls=len(ledger.calls), reader_calls=deepcopy(ledger.calls))
             record["reader_seconds"] = time.perf_counter() - start
             record["reader_inference_seconds"] = sum(v["latency_seconds"] for v in ledger.calls)

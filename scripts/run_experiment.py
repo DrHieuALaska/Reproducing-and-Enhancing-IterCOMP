@@ -27,9 +27,18 @@ def main(argv=None):
     parser.add_argument("--trace-verbosity", choices=("full", "compact"))
     parser.add_argument("--reader-max-new-tokens", type=int)
     parser.add_argument("--include-context-titles", action="store_true")
+    parser.add_argument("--group-context-titles", action="store_true",
+                        help="group consecutive segments from the same paragraph under one header")
+    parser.add_argument("--include-embedding-titles", action="store_true",
+                        help="prepend passage titles during BGE-M3 segment encoding")
+    parser.add_argument("--decomposition-strategy", choices=("spacy_sentencizer", "vi_sentencizer"),
+                        help="overrides decomposition.strategy")
     parser.add_argument("--stall-policy", choices=("none", "stop", "explore"),
                         help="stall-aware extension; overrides itercomp.stall_policy")
     parser.add_argument("--explore-top-m", type=int, help="overrides itercomp.explore_top_m")
+    parser.add_argument("--max-explore-passes", type=int, help="overrides itercomp.max_explore_passes")
+    parser.add_argument("--neighbor-window", type=int, help="overrides itercomp.neighbor_window")
+    parser.add_argument("--max-iterations", type=int, help="overrides itercomp.max_iterations")
     parser.add_argument("--percentile", type=float,
                         help="overrides itercomp.percentile (e.g. a matched-ratio control run)")
     for component in ("embedding", "controller", "reader"):
@@ -45,12 +54,20 @@ def main(argv=None):
             if value:
                 overrides.setdefault(component, {})[key] = value
     if args.trace_verbosity:
-        overrides["itercomp"] = {"full_rankings": args.trace_verbosity == "full"}
+        overrides.setdefault("itercomp", {})["full_rankings"] = args.trace_verbosity == "full"
     if args.reader_max_new_tokens is not None:
         overrides.setdefault("reader", {})["max_new_tokens"] = args.reader_max_new_tokens
     if args.include_context_titles:
-        overrides["context"] = {"include_titles": True}
-    for flag, key in (("stall_policy", "stall_policy"), ("explore_top_m", "explore_top_m"), ("percentile", "percentile")):
+        overrides.setdefault("context", {})["include_titles"] = True
+    if args.group_context_titles:
+        overrides.setdefault("context", {})["group_titles_by_paragraph"] = True
+    if args.include_embedding_titles:
+        overrides.setdefault("embedding", {})["include_titles"] = True
+    if args.decomposition_strategy:
+        overrides.setdefault("decomposition", {})["strategy"] = args.decomposition_strategy
+    for flag, key in (("stall_policy", "stall_policy"), ("explore_top_m", "explore_top_m"),
+                      ("max_explore_passes", "max_explore_passes"), ("neighbor_window", "neighbor_window"),
+                      ("max_iterations", "max_iterations"), ("percentile", "percentile")):
         value = getattr(args, flag)
         if value is not None:
             overrides.setdefault("itercomp", {})[key] = value

@@ -69,6 +69,8 @@ class AlgorithmConfig:
     # current query that are not selected yet, then asks the controller.
     stall_policy: str = "none"
     explore_top_m: int = 2
+    max_explore_passes: int | None = None
+    neighbor_window: int = 0
 
 
 @dataclass
@@ -82,6 +84,7 @@ class ContextConfig:
     include_titles: bool = False
     separator: str = "\n"
     order: str = "source"
+    group_titles_by_paragraph: bool = False
 
 
 @dataclass
@@ -127,6 +130,7 @@ class Config:
         for value, label in ((self.embedding.normalize_embeddings, "normalize_embeddings"),
                              (self.embedding.include_titles, "embedding include_titles"),
                              (self.context.include_titles, "context include_titles"),
+                             (self.context.group_titles_by_paragraph, "context group_titles_by_paragraph"),
                              (self.itercomp.full_rankings, "full_rankings")):
             if not isinstance(value, bool):
                 raise ValueError(f"{label} must be a boolean")
@@ -141,10 +145,14 @@ class Config:
         if self.itercomp.stall_policy not in ("none", "stop", "explore"):
             raise ValueError("stall_policy must be none, stop or explore")
         positive_int(self.itercomp.explore_top_m, "explore_top_m")
+        if self.itercomp.max_explore_passes is not None:
+            positive_int(self.itercomp.max_explore_passes, "max_explore_passes")
+        if isinstance(self.itercomp.neighbor_window, bool) or not isinstance(self.itercomp.neighbor_window, int) or self.itercomp.neighbor_window < 0:
+            raise ValueError("neighbor_window must be a nonnegative integer")
         if self.context.order != "source" or not self.context.separator:
             raise ValueError("Use source ordering and a nonempty separator")
-        if self.decomposition.strategy != "spacy_sentencizer":
-            raise ValueError("Only non-overlapping spaCy sentencizer is implemented")
+        if self.decomposition.strategy not in ("spacy_sentencizer", "vi_sentencizer"):
+            raise ValueError("Only non-overlapping spacy_sentencizer and vi_sentencizer are implemented")
         if self.embedding.backend not in ("bge_m3", "mock"):
             raise ValueError("Unknown embedding backend")
         if self.embedding.dtype not in ("float32", "float16", "bfloat16"):
@@ -230,6 +238,12 @@ def load_config(path, overrides=None, _seen=None):
 def compression_settings(config, method, prompt_hashes):
     """Reader and its tokenizer cannot affect compression identity."""
     data = asdict(config)
+    if not data["context"].get("group_titles_by_paragraph"):
+        data["context"].pop("group_titles_by_paragraph", None)
+    if data["itercomp"].get("max_explore_passes") is None:
+        data["itercomp"].pop("max_explore_passes", None)
+    if data["itercomp"].get("neighbor_window", 0) == 0:
+        data["itercomp"].pop("neighbor_window", None)
     names = ("seed", "context") if method in ("raw", "oracle") else (
         "seed", "embedding", "controller", "itercomp", "decomposition", "context")
     return {"method": method, **{k: data[k] for k in names},

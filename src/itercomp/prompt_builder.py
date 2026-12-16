@@ -19,6 +19,15 @@ def messages(template, question, context):
 
 
 def render_segments(segments, config):
+    if config.include_titles and getattr(config, "group_titles_by_paragraph", False):
+        groups = []
+        for segment in segments:
+            if groups and groups[-1][0] == segment.paragraph_idx and groups[-1][1] == segment.title:
+                groups[-1][2].append(segment.text)
+            else:
+                groups.append((segment.paragraph_idx, segment.title, [segment.text]))
+        return config.separator.join(
+            f"{title}: {' '.join(texts)}" if title else " ".join(texts) for _, title, texts in groups)
     return config.separator.join(
         f"{s.title}: {s.text}" if config.include_titles and s.title else s.text for s in segments)
 

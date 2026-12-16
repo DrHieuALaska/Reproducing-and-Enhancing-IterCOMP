@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from itercomp.config import canonical_hash, load_config
+from itercomp.config import canonical_hash, compression_settings, load_config
 from itercomp.dataset import read_jsonl
 from itercomp.prompt_builder import load_prompts, prompt_hashes
 from itercomp.serialization import atomic_json, file_hash
@@ -22,7 +22,11 @@ from vi_benchmark.metrics import (
 ARM_ARGUMENTS = ("raw", "baseline", "oracle", "retrieved_gold")
 QWEN_CONFIGS = {"qwen-ablation": "itercomp_vi_qwen_ablation.yaml",
                 "qwen-ablation-vi-prompt": "itercomp_vi_qwen_ablation_vi_prompt.yaml"}
-TRACKS = ("transfer", "vi-prompt", *QWEN_CONFIGS)
+ADAPTED_CONFIGS = {
+    ("vimqa", "qwen-vi-v2"): "vi_v2/itercomp_vimqa_qwen_vi_v2.yaml",
+    ("vixstory", "qwen-vi-v2"): "vi_v2/itercomp_vixstory_qwen_vi_v2.yaml",
+}
+TRACKS = ("transfer", "vi-prompt", *QWEN_CONFIGS, "qwen-vi-v2")
 LOCK_FIELDS = ("dataset", "track", "reader_cap", "context", "context_tokenizer",
                "reader_prompt_sha256", "controller_prompt_sha256", "retriever")
 
@@ -86,21 +90,28 @@ def load_matrix(args, manifest, ids=None):
     return paths, metadata, identities
 
 
+def track_config_path(dataset, track):
+    if (dataset, track) in ADAPTED_CONFIGS:
+        return ROOT / "configs" / ADAPTED_CONFIGS[(dataset, track)]
+    if track in QWEN_CONFIGS:
+        return ROOT / "configs" / QWEN_CONFIGS[track]
+    suffix = "_vi_prompt" if track == "vi-prompt" else ""
+    return ROOT / "configs" / f"itercomp_{dataset}{suffix}.yaml"
+
+
 def check_track(dataset, track, identity):
     settings = identity["compression_contract"]["settings"]
     reader = identity["reader"]
     if reader["backend"] == "mock" and settings["controller"]["backend"] == "mock":
         return True
-    if track in QWEN_CONFIGS:
-        path = ROOT / "configs" / QWEN_CONFIGS[track]
-    else:
-        suffix = "_vi_prompt" if track == "vi-prompt" else ""
-        path = ROOT / "configs" / f"itercomp_{dataset}{suffix}.yaml"
+    path = track_config_path(dataset, track)
     expected = load_config(path)
     prompts = prompt_hashes(load_prompts(expected))
+    expected_contract = compression_settings(expected, "itercomp", prompts)
     if identity["reader_prompt_sha256"] != prompts["reader"] or settings["controller_prompt_sha256"] != prompts["controller"]:
         raise ValueError(f"Prompt hashes differ from the declared {track} configuration")
-    if reader["max_new_tokens"] not in ({64} if dataset == "vimqa" else range(256, 385)):
+    allowed_caps = {64} if dataset == "vimqa" else (range(256, 513) if track == "qwen-vi-v2" else range(256, 385))
+    if reader["max_new_tokens"] not in allowed_caps:
         raise ValueError("Reader output cap differs from the dataset's prescribed range")
     components = {"embedding": settings["embedding"], "controller": settings["controller"], "reader": reader}
     for name, actual in components.items():
@@ -110,11 +121,13 @@ def check_track(dataset, track, identity):
             runtime.add("max_new_tokens")
         if any(value != pinned[key] for key, value in actual.items() if key not in runtime):
             raise ValueError(f"{name} settings differ from the declared {track} configuration")
-    if (settings["itercomp"] != asdict(expected.itercomp) or settings["decomposition"] != asdict(expected.decomposition)
-            or settings["seed"] != expected.seed or identity["reference_tokenizer"] != asdict(expected.reference_tokenizer)):
+    if (settings["itercomp"] != expected_contract["itercomp"]
+            or settings["decomposition"] != expected_contract["decomposition"]
+            or settings["seed"] != expected.seed
+            or identity["reference_tokenizer"] != asdict(expected.reference_tokenizer)):
         raise ValueError("Algorithm, segmentation, seed, or reference tokenizer differs from the frozen contract")
-    allowed_context = asdict(expected.context)
-    if dataset == "vixstory":
+    allowed_context = dict(expected_contract["context"])
+    if dataset == "vixstory" and track != "qwen-vi-v2":
         allowed_context["include_titles"] = settings["context"]["include_titles"]
     if settings["context"] != allowed_context:
         raise ValueError("Context formatting differs from the dataset contract")
@@ -174,7 +187,8 @@ def pilot_probes(arms, axes):
     return {
         "segmentation_and_scoring": {key: baseline.get(key) for key in (
             "encoder_truncations", "pass_one_support_recall", "followup_gold_added",
-            "replay_dense_only_support_recall", "replay_hybrid_support_recall")},
+            "replay_dense_only_support_recall", "replay_hybrid_support_recall",
+            "gold_passage_char_coverage", "header_char_share")},
         "controller_json": {"parse_error_rate": baseline["parse_error"],
                             "format_warning_rate_per_call": baseline["format_warning_rate_per_call"],
                             "passes_target": baseline["parse_error"] < 0.03,
@@ -190,7 +204,8 @@ def pilot_probes(arms, axes):
                                              "controller_calls_saved_vs_cap")}},
         "reader": {arm: {key: row.get(key) for key in ("exact_sentinel_rate", "refusal_phrase_rate",
                                                        "sentinel_variant_rate", "output_cap_hit",
-                                                       "reader_language_counts", "abstained")}
+                                                       "reader_language_counts", "abstained",
+                                                       "refusal_zeroed_f1", "punct_spaced_f1")}
                    for arm, row in arms.items()} | {"oracle_abstention_severe": (oracle["abstained"] or 0) > 0.85},
         "token_economy": {"baseline_over_raw": token_ratio, "severe": token_ratio is not None and token_ratio > 1.5},
     }

@@ -1,0 +1,10 @@
+Trả lời câu hỏi bằng tiếng Việt chỉ dựa trên Thông tin được cung cấp.
+Trình bày đầy đủ, rõ ràng các ý, con số, mốc thời gian, điều kiện và quy định liên quan có trong Thông tin; phân biệt rõ từng trường đại học nếu câu hỏi đề cập nhiều trường.
+Chỉ sử dụng dữ kiện có trong Thông tin, không suy đoán ngoài ngữ cảnh.
+Chỉ khi Thông tin hoàn toàn không có dữ kiện liên quan để trả lời câu hỏi, hãy trả lời chính xác chuỗi sau và không viết thêm bất kỳ câu giải thích nào: INSUFFICIENT_INFORMATION
+
+Thông tin:
+$context
+
+Câu hỏi: $question
+Đáp án:

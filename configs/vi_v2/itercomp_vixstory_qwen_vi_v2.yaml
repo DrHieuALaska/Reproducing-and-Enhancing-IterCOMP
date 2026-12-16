@@ -1,0 +1,21 @@
+extends: ../itercomp_vi_qwen_ablation.yaml
+profile: "VixSTORY Qwen3-4B Vietnamese v2 (vi_sentencizer, title-aware BGE, grouped headers, neighbor window, bounded explore, native VI prompts)"
+embedding:
+  include_titles: true
+reader:
+  max_new_tokens: 384
+itercomp:
+  stall_policy: explore
+  explore_top_m: 2
+  max_explore_passes: 1
+  neighbor_window: 1
+  max_iterations: 3
+decomposition:
+  strategy: vi_sentencizer
+  language: vi
+context:
+  include_titles: true
+  group_titles_by_paragraph: true
+prompts:
+  controller: ../prompts/controller_vi_v2.txt
+  reader: ../prompts/reader_vixstory_vi_v2.txt

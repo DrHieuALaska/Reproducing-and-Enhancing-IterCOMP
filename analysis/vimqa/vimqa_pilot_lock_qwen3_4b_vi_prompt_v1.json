@@ -1,0 +1,24 @@
+{
+  "configuration": {
+    "dataset": "vimqa",
+    "track": "qwen-ablation-vi-prompt",
+    "reader_cap": 64,
+    "context": {
+      "include_titles": false,
+      "separator": "\n",
+      "order": "source"
+    },
+    "context_tokenizer": {
+      "model_id": "meta-llama/Meta-Llama-3-8B-Instruct",
+      "revision": "8afb486c1db24fe5011ec46dfbe5b5dccdb575c2",
+      "local_files_only": false
+    },
+    "reader_prompt_sha256": "13f38247b89ead468db31dbf9637b7c30476f5bfa5363a5b88323188ef363196",
+    "controller_prompt_sha256": "0a87c7318fbff7b2040787ecced425dbbd0662c8777c350eba4b11f6a58acfae",
+    "retriever": null
+  },
+  "validation_bundle_sha256": "79d15fec583e53bed7ffb501e88dde7738543ab3035b428a59ad0e9aa87cf3f7",
+  "transfer_report_sha256": "bc01917c93ff9915036a7b5809a9a05ea8d7d2f542a3d1ce6a08378c9196badc",
+  "selected_report_sha256": "11715be7f68d0932e1566a686159ba09e31f0b81344c8feee6eae7988d41e08b",
+  "review": "Diagnostic held-out VIMQA test run for Qwen3-4B-Instruct-2507 + vi-prompt (cap=64, include_titles=False)."
+}

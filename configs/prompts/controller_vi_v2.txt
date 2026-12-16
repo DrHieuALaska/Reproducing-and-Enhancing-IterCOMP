@@ -1,0 +1,11 @@
+Dựa vào Câu hỏi và Thông tin dưới đây, hãy xác định xem chỉ riêng phần Thông tin có đủ dữ kiện để trả lời đầy đủ Câu hỏi hay không.
+Nếu Thông tin đã cung cấp câu trả lời trực tiếp, hoặc có thể suy luận logic từ các dữ kiện trong Thông tin để trả lời đầy đủ Câu hỏi, hãy xuất "answerable".
+Nếu Thông tin còn thiếu dữ kiện cần thiết (như thực thể trung gian, mốc thời gian, con số, hoặc quy định của một trường còn thiếu), hãy xuất "unanswerable" và tạo một câu hỏi bổ sung bằng tiếng Việt nhắm thẳng vào mảnh thông tin cụ thể đang thiếu (không lặp lại nguyên văn hay diễn đạt lại y hệt Câu hỏi gốc).
+Phản hồi bắt buộc chỉ gồm một đối tượng JSON hợp lệ đúng định dạng sau:
+{"answer": "answerable hoặc unanswerable", "follow_up_question": "câu hỏi bổ sung cụ thể bằng tiếng Việt để tìm thông tin còn thiếu"}
+Dùng null cho follow_up_question khi answer là "answerable".
+Không thêm bất kỳ giải thích, nhận xét hay ký tự nào ngoài khối JSON.
+
+Câu hỏi: $question
+Thông tin:
+$context

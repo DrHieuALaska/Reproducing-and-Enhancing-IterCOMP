@@ -1,0 +1,700 @@
+% !TEX program = xelatex
+% Build: latexmk -xelatex IterCOMP.tex
+% Add the group name, authors, and project code below before presenting.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme[sectionpage=none,progressbar=frametitle]{moloch}
+
+\geometry{paperwidth=18.4cm,paperheight=10.35cm}
+\usepackage{fontspec}
+\setsansfont{texgyreheros}[
+  Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\usepackage{amsmath,booktabs,array}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\pgfplotsset{compat=1.18}
+
+\definecolor{Navy}{HTML}{142D42}
+\definecolor{Ink}{HTML}{1F3343}
+\definecolor{Muted}{HTML}{485E6D}
+\definecolor{Teal}{HTML}{00675F}
+\definecolor{Sea}{HTML}{417F8E}
+\definecolor{Rust}{HTML}{A14425}
+\definecolor{Fog}{HTML}{E8EFF3}
+\definecolor{Mint}{HTML}{E7F3EF}
+\definecolor{Sand}{HTML}{FCF0E8}
+\definecolor{Grid}{HTML}{D9E3E9}
+\definecolor{Slate}{HTML}{657E91}
+
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamercolor{normal text}{fg=Ink,bg=white}
+\setbeamercolor{structure}{fg=Teal}
+\setbeamercolor{alerted text}{fg=Teal}
+\setbeamercolor{title}{fg=Navy}
+\setbeamercolor{subtitle}{fg=Muted}
+\setbeamercolor{frametitle}{fg=white,bg=Navy}
+\setbeamercolor{progress bar}{fg=Rust,bg=Fog}
+\setbeamercolor{page number in head/foot}{fg=Muted}
+\setbeamerfont{title}{size=\LARGE,series=\bfseries}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{page number in head/foot}[totalframenumber]
+\setbeamertemplate{frame footer}{\insertsectionnumber.\enspace\insertsectionhead}
+\setlength{\tabcolsep}{5.2pt}
+\renewcommand{\arraystretch}{1.23}
+\hypersetup{colorlinks=true,linkcolor=Teal,urlcolor=Teal,pdftitle={Tái hiện và cải tiến IterCOMP}}
+
+\title{Tái hiện và cải tiến IterCOMP}
+\subtitle{Nén prompt có suy luận cho hỏi đáp đa bước}
+\author{}
+\newcommand{\ProjectCode}{}
+\institute{Seminar Nhập môn Xử lý Ngôn ngữ Tự nhiên\quad\ProjectCode}
+\date{Dựa trên IterCOMP của Yun \& Kim (ACL 2026)}
+\setbeamertemplate{note page}[plain]
+\setbeameroption{hide notes} % Change to "show notes" for a presenter copy.
+
+\newcommand{\lead}[1]{{\color{Muted}#1\par}\vspace{2.5mm}}
+\newcommand{\panel}[1]{{\color{Navy}\bfseries #1\par}\vspace{1.4mm}}
+\newcommand{\metric}[2]{{\Large\bfseries\color{Teal}#1}\enspace #2\par}
+\newcommand{\src}[1]{\par\vfill\vspace{1.2mm}{\scriptsize\color{Muted}#1\par}}
+\newcommand{\take}[1]{\par\medskip{\small\color{Navy}#1\par}}
+\newcommand{\refpaper}[1]{\href{https://aclanthology.org/2026.acl-long.1559/}{#1}}
+\newcommand{\repo}[1]{\href{https://github.com/DrHieuALaska/Reproducing-and-Enhancing-IterCOMP}{#1}}
+\newcommand{\tech}[1]{\texttt{#1}}
+\newcommand{\legendmark}[2]{\tikz[baseline=-.4ex]\fill[#1] (0,0) rectangle (.23,.13);\,#2}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\tikzset{
+  stage box/.style={draw=Grid,fill=Fog,rounded corners=1.2mm,minimum height=8mm,
+    text width=25mm,inner xsep=1.6mm,align=center,font=\small},
+  focus/.style={stage box,fill=Mint,draw=Teal!45},
+  query/.style={stage box,fill=Sand,draw=Rust!48},
+  flow/.style={-{Stealth[length=2.4mm]},semithick,draw=Navy},
+  loop/.style={flow,draw=Rust},
+  edge label/.style={font=\scriptsize,text=Muted,fill=white,inner sep=.7mm},
+  plot label/.style={font=\scriptsize,text=Ink},
+}
+\pgfplotsset{
+  report axis/.style={
+    area legend, axis lines*=left, axis line style={draw=Slate!65},
+    tick style={draw=Slate!65}, tick label style={font=\scriptsize,text=Muted},
+    label style={font=\scriptsize,text=Muted},
+    ymajorgrids, major grid style={draw=Grid},
+    enlarge x limits=.23, ymin=0,
+    legend style={draw=none,fill=none,font=\scriptsize,text=Ink,
+      at={(0,1.04)},anchor=south west,legend columns=-1,
+      /tikz/every even column/.append style={column sep=2.2mm}},
+    nodes near coords style={font=\scriptsize,text=Ink},
+    every axis plot/.append style={line width=.25pt},
+  },
+  report bars/.style={ybar,report axis,bar width=8pt,
+    point meta=y,
+    nodes near coords align={vertical},
+    nodes near coords={\pgfmathprintnumber[fixed,precision=2,use comma]{\pgfplotspointmeta}}},
+}
+
+\begin{document}
+
+% Slide 01
+\begin{frame}[plain]
+  \titlepage
+  \note{Giới thiệu mục tiêu tái hiện IterCOMP trên MuSiQue-Ans, giảm chi phí của vòng lặp và khảo sát khả năng chuyển giao sang tiếng Việt.}
+\end{frame}
+
+\section{Giới thiệu và động lực}
+
+% Slide 02
+\begin{frame}[t]{Ngữ cảnh dài che khuất manh mối}
+  \lead{Một câu MuSiQue-Ans thường có 20 đoạn, trung bình khoảng 2.270 token. Chỉ 2–4 đoạn chứa bằng chứng được gán nhãn.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.52\textwidth}
+      \panel{Reader phải đọc qua nhiều đoạn nhiễu}
+      \begin{itemize}
+        \item Ngữ cảnh dài làm tăng chi phí và độ trễ.
+        \item LLM dễ bỏ sót thông tin nằm giữa ngữ cảnh \textit{(lost in the middle)}.
+        \item Lọc một lượt dễ bỏ qua bước suy luận cần một thực thể chưa xuất hiện trong câu hỏi.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \centering
+      \begin{tikzpicture}[node distance=3.9mm]
+        \node[stage box,text width=44mm] (a) {Hỏi về một album};
+        \node[query,text width=44mm,below=of a] (b) {Tìm ca sĩ Patrick Watson};
+        \node[focus,text width=44mm,below=of b] (c) {Tìm hãng đĩa\\Secret City Records};
+        \draw[flow] (a)--(b);
+        \draw[flow] (b)--(c);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \take{\textbf{Câu hỏi nghiên cứu.} Giữ lại bao nhiêu ngữ cảnh và dừng ở vòng nào để reader vẫn trả lời được?}
+  \small Ứng dụng gồm tra cứu tài liệu nội bộ và hỏi đáp chuyên ngành như pháp luật, y khoa.
+  \src{Liu và cs. (TACL 2024) và \refpaper{Yun \& Kim (ACL 2026), Bảng 6}.}
+  \note{Llama-3 vẫn chứa được mọi ngữ cảnh MuSiQue-Ans dev. Động lực của bài là giảm lượng văn bản và nhiễu. Bảng 6 báo cáo chi phí bước reader giảm 75,5–79,4\% với các API thương mại.}
+\end{frame}
+
+\section{Mô tả bài toán}
+
+% Slide 03
+\begin{frame}[t]{Bài toán nén trích xuất ở mức câu}
+  \lead{Với câu hỏi $q$ và tập câu $D$ từ các đoạn ứng viên, chọn $P \subseteq D$ sao cho reader giữ được chất lượng trả lời.}
+  \centering
+  \begin{tikzpicture}[node distance=5mm]
+    \node[stage box,text width=35mm] (raw) {\textbf{Đầu vào}\\$q$ và khoảng 20 đoạn\\$\sim$2.270 token};
+    \node[focus,text width=37mm,right=of raw] (comp) {\textbf{Ngữ cảnh nén $P$}\\$\sim$12 câu nguyên văn\\$\sim$420 token};
+    \node[stage box,text width=34mm,right=of comp] (read) {\textbf{Reader}\\$\widehat{y}=M(q,P)$\\Chấm EM và F1};
+    \draw[flow] (raw)--(comp);
+    \draw[flow] (comp)--(read);
+  \end{tikzpicture}
+  \[
+    L(P)\ll L(D), \qquad L(\cdot) = \text{số token ngữ cảnh}.
+  \]
+  \raggedright
+  \small Phạm vi tái hiện gồm câu hỏi có đáp án với 2–4 hop và các đoạn ứng viên cho sẵn. Nhóm giữ nguyên trọng số mô hình, giới hạn nén ở 5 vòng và chỉ dùng nhãn vàng khi đánh giá. Truy hồi và câu hỏi không có đáp án nằm ngoài thí nghiệm MuSiQue-Ans.
+  \src{MuSiQue-Ans v1.0 và log dev của nhóm. Số câu và token trên hình là trung bình làm tròn.}
+  \note{Phạm vi tái hiện tập trung vào nén trích xuất, không huấn luyện. Truy hồi, câu không có đáp án, nén mềm và fine-tuning nằm ngoài thí nghiệm MuSiQue-Ans chính.}
+\end{frame}
+
+% Slide 04
+\begin{frame}[t,label=example]{Một câu hỏi 2-hop cần hai lượt lọc}
+  \lead{\textit{What record label does the performer of Adventures in Your Own Backyard belong to?}}
+  \centering
+  \begin{tikzpicture}[node distance=5.0mm]
+    \node[stage box,text width=36mm,minimum height=22mm] (a) {\textbf{Đầu vào}\\20 đoạn, 37 câu\\942 token};
+    \node[query,text width=38mm,minimum height=22mm,right=of a] (b)
+      {\textbf{Vòng 1, thêm 4 câu}\\Album $\to$ Patrick Watson\\Controller báo chưa đủ};
+    \node[focus,text width=38mm,minimum height=22mm,right=of b] (c)
+      {\textbf{Vòng 2, thêm 2 câu}\\\textit{Wooden Arms} $\to$\\Secret City Records};
+    \draw[flow] (a)--(b);
+    \draw[flow] (b)--(c);
+  \end{tikzpicture}\par
+  \raggedright
+  \vspace{3mm}
+  \small Mistral đưa \textbf{Patrick Watson} vào câu hỏi bổ sung về hãng đĩa. Lượt lọc thứ hai tìm được câu nối từ \textit{Wooden Arms} đến \textbf{Secret City Records}.
+  \take{Reader trả lời đúng với 6 câu và 167 token, tương đương 18\% ngữ cảnh gốc.}
+  \src{Ví dụ minh họa từ trace MuSiQue-Ans dev, mẫu \tech{2hop\_\_809785\_606637}.}
+  \note{Trong 20 đoạn có 18 đoạn nhiễu, chủ yếu là album jazz khác. Bốn trong sáu câu giữ lại vẫn là nhiễu. Đây là ca thành công dùng để giải thích cơ chế.}
+\end{frame}
+
+\section{Các hướng tiếp cận/phương pháp liên quan}
+
+% Slide 05
+\begin{frame}[t]{IterCOMP nổi bật trong so sánh của bài báo}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.41\textwidth}
+      \small
+      \panel{Các họ phương pháp}
+      \textbf{Nén mềm}\quad AutoCompressor, GIST. Học biểu diễn cho từng mô hình.\par\medskip
+      \textbf{Nén cứng theo token}\quad Selective-Context, LLMLingua và LLMLingua-2.\par\medskip
+      \textbf{Nén theo câu hỏi}\quad RECOMP, LongLLMLingua và R2C lọc theo một truy vấn.\par\medskip
+      \textbf{Lặp và tự hỏi}\quad IterCOMP dùng truy vấn bổ sung, cùng hướng với Self-Ask và IRCoT.
+    \end{column}
+    \begin{column}{.56\textwidth}
+      \centering
+      \begin{tikzpicture}[x=.105cm,y=.43cm]
+        \foreach \name/\val/\lbl/\c [count=\i from 0] in {
+          Oracle/37.51/{37,51}/Slate,
+          IterCOMP/27.36/{27,36}/Teal,
+          R2C/22.44/{22,44}/Sea,
+          Raw/19.92/{19,92}/Slate,
+          LongLLMLingua/19.66/{19,66}/Sea,
+          RECOMP/16.76/{16,76}/Sea,
+          LLMLingua-2/14.72/{14,72}/Slate,
+          Selective-Context/9.96/{9,96}/Slate,
+          LLMLingua/8.96/{8,96}/Slate}{
+          \draw[Grid] (0,-\i) -- (40,-\i);
+          \fill[\c] (0,{-\i-.31}) rectangle (\val,{-\i+.31});
+          \node[plot label,anchor=east] at (-.8,-\i) {\name};
+          \node[plot label,anchor=west] at (\val,-\i) {\lbl};
+        }
+        \node[font=\scriptsize\bfseries,text=Navy,anchor=west] at (0,.78) {F1 (\%) trên MuSiQue};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \src{Nguồn số liệu: \refpaper{Yun \& Kim (ACL 2026), Bảng 3}, reader Llama-3-8B. Bảng gốc không có kết quả nén mềm. RECOMP dùng bản trích xuất.}
+  \note{Đây là điểm của bài báo, không phải các lần chạy của nhóm. IterCOMP đứng đầu nhóm phương pháp nén được báo cáo trên MuSiQue. Oracle dùng nhãn vàng.}
+\end{frame}
+
+\section{Dữ liệu}
+
+% Slide 06
+\begin{frame}[t]{Bằng chứng chiếm phần nhỏ của MuSiQue-Ans}
+  \lead{MuSiQue-Ans v1.0 dùng các đoạn Wikipedia. Mỗi mẫu gồm câu hỏi, đoạn ứng viên, đáp án và nhãn đoạn hỗ trợ.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.57\textwidth}
+      \panel{Phân bố số hop theo tập}
+      {\scriptsize\legendmark{Navy}{2-hop}\quad\legendmark{Sea}{3-hop}\quad\legendmark{Rust}{4-hop}\par}
+      \vspace{.5mm}
+      \begin{tikzpicture}[x=.047cm,y=.67cm]
+        \foreach \name/\two/\mid [count=\i from 0] in {
+          {Train (19.938)}/72.1/94.1,{Smoke (30)}/33.3/66.6,
+          {Calibration (150)}/33.3/66.6,{Dev (2.417)}/51.8/83.2}{
+          \node[plot label,anchor=east] at (-2.5,-\i) {\name};
+          \fill[Navy] (0,{-\i-.29}) rectangle (\two,{-\i+.29});
+          \fill[Sea] (\two,{-\i-.29}) rectangle (\mid,{-\i+.29});
+          \fill[Rust] (\mid,{-\i-.29}) rectangle (100,{-\i+.29});
+        }
+        \node[plot label,anchor=north west] at (0,-3.38) {0\%};
+        \node[plot label,anchor=north east] at (100,-3.38) {100\%};
+      \end{tikzpicture}
+      \par\small Seed 42, chia lại khớp từng byte. Các tập chạy có ID tách biệt.
+    \end{column}
+    \begin{column}{.39\textwidth}
+      \panel{Lượng bằng chứng trên dev}
+      \metric{14,2\%}{số từ nằm trong đoạn vàng}
+      \vspace{1.4mm}
+      \metric{$\sim$4\%}{số từ nằm trong câu chứa đáp án từng hop}
+      \vspace{1.4mm}
+      \small Trung vị 72 câu và 2.222 token mỗi ngữ cảnh. Đoạn vàng và đoạn nhiễu dài trung vị 77 và 71 từ.
+    \end{column}
+  \end{columns}
+  \take{Calibration có 33,3\% câu 4-hop, dev có 16,8\%. \hyperlink{example}{Xem mẫu album với đáp án Secret City Records} để đối chiếu cấu trúc một câu hỏi.}
+  \src{Hai báo cáo EDA MuSiQue-Ans của nhóm. 14,2\% tính gộp trên dev, $\sim$4\% là trung vị theo câu hỏi.}
+  \note{Calibration và smoke lần lượt lấy 50 và 10 câu mỗi hop từ train. Dev dùng nguyên vẹn. Có 2.401/2.417 mẫu dev có đúng 20 đoạn, còn lại có 17–19 đoạn. Ngữ cảnh dài nhất 4.439 token, vừa cửa sổ 8.192 token của Llama-3. Xem ca Patrick Watson để đối chiếu một mẫu dữ liệu đầy đủ.}
+\end{frame}
+
+% Slide 07
+\begin{frame}[t]{Thực thể cầu nối giúp tìm được hop cuối}
+  \lead{Tỷ lệ đoạn bằng chứng nằm trong top 3 khi xếp hạng bằng BM25 trên dev}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.59\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[report bars,width=8.1cm,height=4.6cm,ymax=103,
+          ytick={0,25,50,75,100},ylabel={Tỷ lệ (\%)},xtick={1,2,3},
+          xticklabels={Hop đầu,Hop giữa,Hop cuối},bar width=11pt]
+          \addplot[draw=Slate,fill=Slate] coordinates {(1,57.2) (2,19.4) (3,21.9)};
+          \addplot[draw=Teal,fill=Teal] coordinates {(1,78.8) (2,84.6) (3,87.3)};
+          \legend{Câu hỏi gốc,Câu hỏi con điền đáp án trước}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.38\textwidth}
+      \small
+      \metric{89,9\%}{liên kết có đáp án bước trước trong đoạn của hop sau}
+      \vspace{1.3mm}
+      \metric{14/3.987}{đáp án trung gian xuất hiện trong câu hỏi gốc}
+      \vspace{1.3mm}
+      Chỉ 32,4\% mẫu có đoạn vàng đúng thứ tự hop. 25,9\% có đoạn nhiễu trùng tiêu đề với đoạn vàng.
+    \end{column}
+  \end{columns}
+  \take{Với câu hỏi gốc, đoạn của hop cuối có trung vị hạng 14/20.}
+  \src{EDA của nhóm. Truy vấn đã điền dùng nhãn vàng để chẩn đoán bằng BM25. Pipeline nén dùng BGE-M3 và câu hỏi do controller sinh.}
+  \note{Toàn bộ câu MuSiQue-Ans có đáp án. Muốn đo việc từ chối đúng trên câu không thể trả lời cần thêm MuSiQue-Full.}
+\end{frame}
+
+% Slide 08
+\begin{frame}[t]{Hai bộ dữ liệu tiếng Việt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.47\textwidth}
+      \begin{block}{ViMQA}
+        Wikipedia tiếng Việt, đoạn ứng viên cho sẵn.
+        \par\medskip
+        \small \textbf{10.047 câu}\quad 8.041 train, 1.003 validation, 1.003 test.
+        \par\smallskip
+        \textbf{Đầu vào} gồm một câu hỏi và 10 đoạn. Đáp án và nhãn câu hỗ trợ dùng để đánh giá.
+        \par\smallskip
+        \textbf{Thách thức} gồm 302 câu đúng/không trên test. Đoạn vàng chiếm 19,4\% ký tự và câu hỗ trợ chiếm 5,4\%.
+      \end{block}
+    \end{column}
+    \begin{column}{.47\textwidth}
+      \begin{block}{VixSTORY}
+        Tư vấn tuyển sinh tại sáu trường đại học.
+        \par\medskip
+        \small \textbf{4.499 câu}\quad 2.553 train, 246 validation, 1.700 test.
+        \par\smallskip
+        \textbf{Đầu vào} gồm một câu hỏi và 10 đoạn lấy từ kho 3.462 đoạn bằng BM25. Đáp án và liên kết đến đoạn vàng dùng để đánh giá.
+        \par\smallskip
+        \textbf{Thách thức} là 57,4\% câu test hỏi liên trường. Ngữ cảnh vàng test dài khoảng 4 lần train theo trung vị.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \take{ViMQA đo nén trên tập đoạn cho sẵn. VixSTORY đo nén sau một tầng truy hồi cố định.}
+  \src{\href{https://aclanthology.org/2022.lrec-1.700/}{Le và cs. (LREC 2022)}, \href{https://doi.org/10.1007/978-981-92-2014-4_19}{Nguyen và cs. (PAKDD 2026)} và EDA của nhóm.}
+  \note{Trung vị ngữ cảnh ViMQA test là 33 câu. Có 82,8\% câu test dùng ít nhất một tiêu đề đoạn vàng đã thấy ở train. Số hop VixSTORY trung bình tăng từ 2,01 ở train lên 2,98 ở test. QA có 1–5 hop. Trên toàn bộ 4.499 câu, 41,2\% có số hop khác số đoạn liên kết. Ngữ cảnh vàng dài trung vị 1.388 ký tự ở train và 5.596 ở test.}
+\end{frame}
+
+\section{Mô hình/phương pháp dự kiến}
+
+% Slide 09
+\begin{frame}[t]{IterCOMP tích lũy bằng chứng qua nhiều vòng}
+  \lead{Mỗi vòng giữ các câu từ phân vị 90 của điểm liên quan, rồi cộng dồn vào tập bằng chứng.}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[stage box,text width=25mm] (split) at (1.40,0) {Tách câu\\spaCy};
+    \node[stage box,text width=25mm] (filter) at (4.78,0) {Lọc câu\\BGE-M3};
+    \node[stage box,text width=25mm] (add) at (8.15,0) {Cộng dồn\\theo thứ tự gốc};
+    \node[focus,text width=28mm] (ctrl) at (11.68,0) {Controller Mistral\\Đủ bằng chứng?};
+    \node[query,text width=32mm] (ask) at (8.20,-1.61) {Sinh câu hỏi bổ sung};
+    \node[stage box,text width=27mm] (reader) at (11.68,-2.60) {Reader Llama-3\\Sinh đáp án};
+    \draw[flow] (split)--(filter);
+    \draw[flow] (filter)--(add);
+    \draw[flow] (add)--(ctrl);
+    \draw[loop] ($(ctrl.south west)!.24!(ctrl.south east)$) -- ++(0,-.38) -| (ask.north);
+    \node[font=\scriptsize,text=Rust,anchor=south,inner sep=.5mm] at (9.55,-.88) {Chưa đủ, còn vòng};
+    \draw[loop] (ask.west) -| (filter.south);
+    \draw[flow] (ctrl.south) -- node[midway,right,edge label,text width=19mm,align=left]{Đủ hoặc\\hết 5 vòng} (reader.north);
+  \end{tikzpicture}
+  \[
+    s(q_t,u)=0{,}6\,s_{\mathrm{dense}}(q_t,u)+0{,}4\,s_{\mathrm{sparse}}(q_t,u),\qquad q_1=q .
+  \]
+  \raggedright
+  \take{Ablation của bài báo: F1 giảm từ 27,36 xuống 17,39 khi bỏ tinh chỉnh lặp.}
+  \src{Sơ đồ bản tái hiện dựa trên \refpaper{Yun \& Kim (ACL 2026), Mục 4 và Bảng 5}.}
+  \note{Controller đánh giá đủ thông tin và sinh câu hỏi bổ sung trong cùng lời gọi JSON. Khi đủ hoặc đạt giới hạn, hệ thống chuyển tập câu tích lũy cho reader.}
+\end{frame}
+
+% Slide 10
+\begin{frame}[t]{Thiết lập tái hiện và ba điều kiện so sánh}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \panel{Cài đặt}
+      \small
+      \textbf{Theo bài báo}\par
+      BGE-M3, trọng số 0,6/0,4, phân vị 90 và tối đa 5 vòng.\par\medskip
+      \textbf{Lựa chọn của nhóm}\par
+      spaCy, Mistral-7B-Instruct v0.3, Llama-3-8B-Instruct, NF4, giải mã greedy và prompt reader tự viết.\par\medskip
+      \textbf{Kaggle 2 $\times$ T4}\par
+      Lưu ngữ cảnh nén để chạy lại reader với cùng đầu vào.
+    \end{column}
+    \begin{column}{.46\textwidth}
+      \panel{Ngữ cảnh đưa vào cùng reader}
+      \small
+      \begin{tabular}{@{}lL{.69\linewidth}@{}}
+        \toprule
+        Điều kiện & Ngữ cảnh \\
+        \midrule
+        Raw & Toàn bộ đoạn ứng viên \\
+        IterCOMP & Các câu do bộ nén chọn \\
+        Oracle & Toàn bộ đoạn vàng \\
+        \bottomrule
+      \end{tabular}
+      \par\medskip
+      \textbf{Prompt gốc của nhóm} cho phép từ chối bằng \tech{INSUFFICIENT\_INFORMATION}.\par\smallskip
+      \textbf{Prompt sửa} bỏ chỉ dẫn từ chối và dùng để phân tích độ nhạy.
+    \end{column}
+  \end{columns}
+  \src{Cấu hình và tài liệu tái hiện, nhánh \tech{main}. Bài báo mô tả họ mô hình và tham số lọc.}
+  \note{Gọi prompt gốc là prompt của nhóm. Bài báo không công bố nguyên văn prompt reader. Oracle dùng nhãn vàng và là mốc tham khảo.}
+\end{frame}
+
+\section{Kế hoạch thực nghiệm và đánh giá}
+
+% Slide 11
+\begin{frame}[t]{Đánh giá chất lượng, chi phí và hành vi}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.31\textwidth}
+      \panel{Chất lượng}
+      \small
+      \textbf{EM}\par Khớp chính xác sau chuẩn hóa.\par\medskip
+      \textbf{F1}\par Độ trùng token với đáp án.\par\medskip
+      \textbf{Support F1}\par Độ trùng giữa đoạn giữ lại và đoạn vàng.
+    \end{column}
+    \begin{column}{.31\textwidth}
+      \panel{Chi phí}
+      \small
+      \textbf{Tỷ lệ nén}\par Token nén chia token gốc, lấy trung bình theo câu.\par\medskip
+      \textbf{Tổng token LLM}\par Token vào và ra của controller và reader.\par\medskip
+      \textbf{Vận hành}\par Số vòng và thời gian mỗi câu.
+    \end{column}
+    \begin{column}{.31\textwidth}
+      \panel{Chẩn đoán}
+      \small
+      \textbf{Từ chối}\par Reader báo thiếu thông tin.\par\medskip
+      \textbf{Lý do dừng}\par Đủ bằng chứng, chạm trần hoặc không có câu mới khi bật \tech{stop}.
+    \end{column}
+  \end{columns}
+  \take{\textbf{MuSiQue-Ans.} So Raw, Oracle và IterCOMP trên cùng 2.417 câu dev. Dùng bootstrap ghép cặp 10.000 lượt cho KTC 95\% và McNemar cho EM.}
+  \small\textbf{Tiếng Việt.} So Raw, IterCOMP + stop và Oracle. Khóa cấu hình sau pilot 60 câu validation, chạy một lần trên test và chấm F1 giữ dấu.
+  \src{\href{https://github.com/StonyBrookNLP/musique}{Bộ chấm MuSiQue chính thức} và công cụ đánh giá của nhóm.}
+  \note{Điểm các baseline bài báo được đối chiếu mô tả. Kiểm định ghép cặp dành cho các điều kiện có dự đoán theo cùng ID. Chưa dùng LLM-as-a-judge.}
+\end{frame}
+
+% Slide 12
+\begin{frame}[t]{Prompt reader ảnh hưởng mạnh đến bản tái hiện}
+  \lead{MuSiQue-Ans. Mỗi ô chất lượng là EM / F1 (\%).}
+  \centering
+  {\small
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+     & Bài báo & \multicolumn{2}{c}{Nhóm, dev (2.417)} & Calibration (150) \\
+    \cmidrule(lr){3-4}
+     & dev & Prompt gốc & Prompt sửa* & Prompt gốc \\
+    \midrule
+    Raw & 9,69 / 19,92 & 3,85 / 6,63 & 15,14 / 25,87 & 5,33 / 7,04 \\
+    Oracle & 21,53 / 37,51 & 30,58 / 39,26 & 40,17 / 53,98 & 26,67 / 34,53 \\
+    \textbf{IterCOMP} & 16,67 / 27,36 & \textbf{12,78 / 17,80} & \textcolor{Teal}{\textbf{20,31 / 30,33}} & 10,00 / 13,96 \\
+    Tỷ lệ nén IterCOMP & 0,14 & 0,183 & 0,183 & 0,195 \\
+    \bottomrule
+  \end{tabular}\par}
+  \raggedright
+  \vspace{1.7mm}
+  {\scriptsize *Phân tích tham khảo trên tập toàn câu có đáp án. Prompt sửa bỏ chỉ dẫn từ chối.\par}
+  \take{Giữ nguyên ngữ cảnh nén, đổi prompt làm F1 tăng \textbf{12,53 điểm}. Với prompt gốc, reader từ chối \textbf{1.469/2.417} câu (60,8\%).}
+  \src{\refpaper{Yun \& Kim, Bảng 3}, export Kaggle và audit của nhóm. Raw/Oracle dev với prompt gốc lấy từ ảnh bảng kết quả lưu.}
+  \note{F1 tái hiện thấp hơn bài báo 9,56 điểm. Thử nghiệm cô lập xác nhận độ nhạy đối với prompt của nhóm, nhưng chưa xác định prompt của bài báo. Với prompt gốc, Raw từ chối 2.041 câu. Nén mất 14,2 giây/câu và reader mất khoảng 0,9 giây.}
+\end{frame}
+
+\section{Kế hoạch phân tích kết quả}
+
+% Slide 13
+\begin{frame}[t]{Nhiều lượt hỏi lại không thêm bằng chứng}
+  \lead{Số vòng trung bình tăng theo số hop và cao hơn trong bản tái hiện.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.57\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[report bars,width=7.9cm,height=4.65cm,ymax=5.35,
+          ytick={0,1,2,3,4,5},ylabel={Số vòng},xtick={1,2,3},
+          xticklabels={2-hop,3-hop,4-hop},bar width=12pt]
+          \addplot[draw=Slate,fill=Slate] coordinates {(1,1.98) (2,2.45) (3,3.08)};
+          \addplot[draw=Teal,fill=Teal] coordinates {(1,3.99) (2,4.40) (3,4.69)};
+          \legend{Bài báo,Bản tái hiện}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.39\textwidth}
+      \small
+      \metric{79\%}{mẫu chạm giới hạn 5 vòng (1.913/2.415)}
+      \vspace{2.3mm}
+      \metric{55\%}{lượt hỏi lại không thêm câu (4.303/7.823)}
+      \vspace{2.3mm}
+      \metric{0}{lần controller đổi đầu ra khi nhận lại cùng prompt trong 4.303 lượt đó}
+    \end{column}
+  \end{columns}
+  \src{\refpaper{Yun \& Kim, Bảng 4} và trace của 2.415 mẫu dev nén thành công. Hai mẫu lỗi phân tích JSON.}
+  \note{Trong 2.415 mẫu có trace nén thành công, 502 mẫu dừng vì controller đánh giá đủ. Giải mã greedy giải thích sự lặp lại khi prompt giống hệt trong trace đã lưu.}
+\end{frame}
+
+% Slide 14
+\begin{frame}[t]{Tách lỗi thiếu bằng chứng và lỗi reader}
+  \lead{Kế hoạch phân tích và ví dụ minh họa trên dev với prompt gốc của nhóm.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.49\textwidth}
+      \panel{Các mẫu lỗi thường gặp}
+      \small
+      \metric{1.168}{mẫu thiếu ít nhất một đoạn vàng. EM của nhóm mẫu này là 4,6\%.}
+      \vspace{1.3mm}
+      \metric{610}{mẫu có câu từ mọi đoạn vàng, nhưng reader vẫn từ chối.}
+      \vspace{1.3mm}
+      \metric{806/1.469}{lần từ chối có chuỗi đáp án trong ngữ cảnh nén.}
+    \end{column}
+    \begin{column}{.44\textwidth}
+      \panel{Phân tích theo câu hỏi}
+      \small So sánh phương pháp, prompt và chi phí theo số hop và lý do dừng. Đếm số câu đúng thêm và mất theo cặp.
+      \par\medskip
+      \textbf{Póvoa de Santa Iria}\par
+      Ngữ cảnh có cả hai hop, với hop 2 đứng trước hop 1. Reader trả \textcolor{Rust}{Portugal}, trong khi đáp án vàng là \textcolor{Teal}{Lisbon District}.
+    \end{column}
+  \end{columns}
+  \take{Controller sinh lại y hệt truy vấn trước ở 3.387 lượt. Reader cũng có thể sai khi ngữ cảnh đã có đủ đoạn hỗ trợ.}
+  \src{Audit dev của nhóm. Ca minh họa \tech{2hop\_\_819974\_129669}. Có chuỗi đáp án là tín hiệu chẩn đoán về mức phủ.}
+  \note{Các nhóm số liệu không nhất thiết rời nhau. Có chuỗi đáp án hoặc một câu từ mỗi đoạn vàng chưa bảo đảm đã giữ đủ lập luận. Ca Póvoa là động lực kiểm thử thứ tự ở hướng Structured-context.}
+\end{frame}
+
+\section{Hướng phát triển}
+
+% Slide 15
+\begin{frame}[t]{Stall-aware dừng khi lượt lọc không tiến triển}
+  \lead{Từ vòng 2, kiểm tra tập câu mới trước khi gọi controller.}
+  \centering
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \node[stage box,text width=30mm] (filter) at (4.1,0) {Lọc theo truy vấn hiện tại};
+    \node[focus,text width=26mm] (new) at (8.02,0) {Có câu mới?};
+    \node[stage box,text width=29mm] (ctrl) at (11.90,0) {Gọi controller};
+    \node[stage box,text width=31mm,minimum height=15mm] (none) at (2.18,-2.15)
+      {\tech{none}\\Vẫn gọi controller};
+    \node[focus,text width=31mm,minimum height=15mm] (stop) at (6.67,-2.15)
+      {\tech{stop}\\Dừng và chuyển sang reader};
+    \node[query,text width=34mm,minimum height=15mm] (explore) at (11.22,-2.15)
+      {\tech{explore}\\Thêm $m$ câu chưa chọn, rồi gọi controller};
+    \draw[flow] (filter)--(new);
+    \draw[flow] (new)--node[above,edge label]{Có} (ctrl);
+    \draw[loop] (new.south)--(8.02,-.96)
+      node[midway,right,edge label]{Không, áp dụng chính sách đã chọn};
+    \coordinate (branch) at (8.02,-.96);
+    \draw[loop] (branch)-|(none.north);
+    \draw[loop] (branch)-|(stop.north);
+    \draw[loop] (branch)-|(explore.north);
+  \end{tikzpicture}
+  \raggedright
+  \take{Phát lại trace: ở 1.777/1.777 mẫu bị kẹt, lượt gọi với prompt lặp cho cùng đầu ra như vòng trước.}
+  \src{Nhánh \tech{feature/stall-aware-itercomp}, báo cáo stall-aware và \tech{stall\_stop\_replay\_dev.json}.}
+  \note{Mặc định none giữ hành vi gốc. Stop ghi \tech{no\_progress} và đưa ngữ cảnh hiện có cho reader. Explore lấy thêm m câu điểm cao nhất chưa được chọn.}
+\end{frame}
+
+% Slide 16
+\begin{frame}[t]{Stop giảm 37\% tổng token trên MuSiQue-Ans dev}
+  \lead{Phát lại trace trên 2.417 câu với cùng prompt reader.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.56\textwidth}
+      \panel{Tổng token LLM mỗi câu}
+      \begin{tikzpicture}[x=.00127cm,y=1.00cm]
+        \foreach \name/\val/\lbl/\c [count=\i from 0] in {
+          {IterCOMP gốc}/3524/{3.524}/Slate,
+          Raw/2341/{2.341}/Slate,
+          {IterCOMP + stop}/2218/{2.218}/Teal}{
+          \node[font=\small,text=Ink,anchor=east] at (-60,-\i) {\name};
+          \fill[\c] (0,{-\i-.25}) rectangle (\val,{-\i+.25});
+          \node[font=\small,text=Ink,anchor=west] at (\val,-\i) {\lbl};
+        }
+      \end{tikzpicture}
+      \par\medskip
+      \small Số vòng trung bình giảm từ 4,24 xuống 2,46. Thời gian nén ước tính giảm từ 14,2 xuống 8,2 giây/câu.
+    \end{column}
+    \begin{column}{.40\textwidth}
+      \begin{block}{Chất lượng giữ nguyên}
+        EM/F1 là \textbf{12,78 / 17,80}. Điểm từng câu khớp trên toàn dev. Số lượt gọi controller giảm 42\%.
+      \end{block}
+      \begin{block}{Top-2 tăng chi phí trên dev}
+        F1 chỉ tăng \textbf{0,08 điểm}. KTC 95\% từ −0,52 đến +0,69. Tổng token tăng 11,8\% so với stop.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \take{Explore và retry giữ thêm bằng chứng trên calibration, với chi phí token tăng 56–76\% so với stop.}
+  \src{Phát lại trace dev, báo cáo explore/retry/lọc và export Kaggle \tech{evaluation\_followup\_top2}.}
+  \note{Calibration 150 câu, prompt gốc. Stop đạt EM/F1 10,00/13,96, đủ vàng 59 câu và 2.420 token/câu. Explore m = 1, 2, 3 lần lượt đạt 11,33/14,59, 10,67/14,41 và 10,00/13,19. Số câu đủ vàng là 71, 76 và 84. Token/câu lần lượt là 3.923, 4.087 và 4.249.}
+  \note{\par\medskip Retry một lần đạt 11,33/15,20, đủ vàng 79 câu, từ chối 101 lần và tốn 3.767 token/câu. Parser mới giảm lỗi rewrite từ 57 xuống 0. Lọc top-2 đạt 12,67/16,07, đủ vàng 59, từ chối 103 và tốn 2.683 token/câu. Lọc với verifier đạt 11,33/14,59, đủ vàng 55, từ chối 106 và tốn 2.929 token/câu. Verifier phải quay về top-2 ở 85/194 lượt do sai định dạng.}
+  \note{\par\medskip Top-2 tăng 2,11 điểm F1 trên calibration, KTC từ +0,33 đến +4,44. Mức tăng đến từ 4 câu. Trên dev, top-2 đạt 12,74 EM và 17,88 F1, dùng 2.479 token/câu. Kết quả dev dùng chấm lại với gold chung và bootstrap theo ID.}
+\end{frame}
+
+% Slide 17
+\begin{frame}[t]{Đổi định dạng ngữ cảnh cho kết quả trung tính}
+  \lead{Cùng tập câu và prompt reader. Chỉ thay cách trình bày ngữ cảnh.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.39\textwidth}
+      \small
+      \panel{Bốn định dạng}
+      \textbf{A} Gốc\quad\textbf{B} Thêm tiêu đề đoạn\par
+      \textbf{C} Sắp theo vòng\quad\textbf{D} Kết hợp B và C\par\medskip
+      \textbf{Ví dụ từ dev}\par
+      A mở đầu bằng \textit{It is celebrated…}. D đặt câu dưới tiêu đề \textit{Flooding of the Nile}, sau đoạn \textit{Egypt}.
+      \par\medskip
+      D đúng thêm 93 câu và mất 98 câu trên dev. Thêm tiêu đề làm số lần từ chối tăng 40 ở B và 77 ở D.
+    \end{column}
+    \begin{column}{.57\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[report bars,width=8.1cm,height=4.85cm,ymax=15,
+          ytick={0,5,10,15},ylabel={EM (\%)},xtick={1,2,3,4},
+          xticklabels={A,B,C,D},ybar=9pt,bar width=10pt,enlarge x limits=.14,
+          nodes near coords style={font=\tiny,text=Ink}]
+          \addplot[draw=Slate,fill=Slate] coordinates {(1,10) (2,10) (3,10) (4,12.67)};
+          \addplot[draw=Teal,fill=Teal] coordinates {(1,12.78) (2,12.66) (3,12.91) (4,12.58)};
+          \legend{Calibration (150),Dev (2.417)}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \take{Trên dev, $\Delta$EM của B/C/D so với A nằm từ −0,21 đến +0,12 điểm. Mọi KTC 95\% chứa 0.}
+  \src{Nhánh \tech{feature/structured-context}. Ý tưởng từ \textit{Contextual Retrieval} và \textit{Premise Order Matters}.}
+  \note{Mẫu dev 2hop\_\_37097\_86208 có đáp án August. Trên calibration, 55/106 lần từ chối có chuỗi đáp án trong ngữ cảnh. A tái tạo 150/150 dự đoán calibration. D tăng 2,67 điểm EM ở calibration nhưng giảm 0,21 điểm trên dev, McNemar p = 0,77.}
+\end{frame}
+
+% Slide 18
+\begin{frame}[t]{F1 tăng trên cả hai bộ test tiếng Việt}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.49\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[report bars,width=7.1cm,height=4.45cm,ymax=54,
+          ytick={0,10,20,30,40,50},ylabel={F1 (\%)},xtick={1,2,3},
+          xticklabels={MuSiQue,ViMQA,VixSTORY},ybar=8pt,bar width=8pt,
+          nodes near coords style={font=\tiny,text=Ink}]
+          \addplot[draw=Slate,fill=Slate] coordinates {(1,6.63) (2,33.83) (3,1.47)};
+          \addplot[draw=Teal,fill=Teal] coordinates {(1,17.80) (2,36.14) (3,11.00)};
+          \addplot[draw=Rust,fill=Rust] coordinates {(1,39.26) (2,46.94) (3,19.91)};
+          \legend{Raw,IterCOMP + stop,Oracle}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.49\textwidth}
+      \vspace{1.0mm}
+      {\scriptsize
+      \setlength{\tabcolsep}{2.7pt}
+      \begin{tabular}{@{}lrrr@{}}
+        \toprule
+        So với Raw & MuSiQue & ViMQA & VixSTORY \\
+        \midrule
+        $\Delta$F1 (điểm) & +11,17 & \textbf{+2,31} & \textbf{+9,53} \\
+        KTC 95\% & -- & 0,16 đến 4,42 & 8,58 đến 10,50 \\
+        Ngữ cảnh giữ lại & 18,5\% & 16,1\% & 32,9\% \\
+        Tổng token LLM & $0{,}95\times$ & $1{,}01\times$ & $1{,}39\times$ \\
+        \bottomrule
+      \end{tabular}\par}
+      \vspace{1.8mm}
+      \scriptsize MuSiQue dùng dev và phát lại trace cho stop. Hai bộ tiếng Việt dùng test. Oracle của VixSTORY nhận toàn bộ đoạn vàng.
+    \end{column}
+  \end{columns}
+  \small Hai bộ tiếng Việt đạt tiêu chí đặt trước: cận dưới KTC 95\% của $\Delta$F1 trên −2 điểm và giữ tối đa 50\% ngữ cảnh.
+  \take{ViMQA có 302 câu đúng/không đạt F1 bằng 0 ở cả ba điều kiện. BM25 lấy đủ bằng chứng ở 15,9\% câu VixSTORY.}
+  \src{Báo cáo ViMQA, VixSTORY và so sánh chéo của nhóm. Tỷ lệ ngữ cảnh tính gộp theo token.}
+  \note{Controller dùng trung bình 1.167 token mỗi câu trên ViMQA và 4.311 trên VixSTORY. Vòng controller trung bình là 2,46 ở MuSiQue, 1,59 ở ViMQA và 1,35 ở VixSTORY. Tỷ lệ từ chối Raw sang IterCOMP giảm từ 84\% xuống 61\%, 29\% xuống 18\%, và 94\% xuống 65\% theo cùng thứ tự.}
+  \note{\par\medskip VixSTORY có 74 câu Raw vượt cửa sổ 8.192 token và được tính 0 điểm. Trên 1.624 câu cả hai điều kiện chạy được, F1 vẫn tăng 9,88 điểm, KTC từ 8,89 đến 10,89. Retrieved Gold đạt 14,13 F1. Khi ánh xạ đúng/không trên ViMQA, F1 tăng từ 38,01 lên 48,00. Controller hỏi lại bằng tiếng Anh ở 81\% lượt ViMQA và 86\% lượt VixSTORY. So sánh hiệu ứng trong từng tập vì cách xây tập và cách chấm khác nhau.}
+\end{frame}
+
+% Slide 19
+\begin{frame}[t]{Cấu hình được chọn là IterCOMP + stop}
+  \lead{Giữ định dạng ngữ cảnh gốc. Dừng sớm giữ chất lượng trên MuSiQue-Ans. Cấu hình này cải thiện F1 so với Raw trên hai bộ tiếng Việt.}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.53\textwidth}
+      \panel{Kết quả chính}
+      \small
+      \begin{tabular}{@{}lL{.67\linewidth}@{}}
+        \toprule
+        Tái hiện & F1 17,80 so với 27,36 của bài báo \\
+        Stall-aware & Giảm 37\% token, giữ EM/F1 trên dev \\
+        Định dạng & Chênh lệch EM gần 0 trên dev \\
+        Tiếng Việt & +2,31 và +9,53 điểm F1 so với Raw. Tổng token chưa giảm. \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{.40\textwidth}
+      \panel{Hướng tiếp theo}
+      \small
+      \begin{itemize}
+        \item Cải thiện truy hồi VixSTORY. Controller hiện hỏi lại bằng tiếng Anh ở 81–86\% lượt trên hai bộ tiếng Việt.
+        \item Mở rộng đánh giá Qwen3 sang full test VixSTORY (ViMQA đã chạy 1.003 câu: 0\% hỏi phụ tiếng Anh, còn 0,53$\times$ token LLM).
+        \item Đo từ chối đúng trên MuSiQue-Full. Chấm mù một mẫu VixSTORY theo đúng trường, số liệu và mức đủ ý.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \take{Quyết định từ chối của reader là giới hạn nổi bật trong bản tái hiện. Trên VixSTORY, khả năng truy hồi đủ bằng chứng giới hạn kết quả ngay từ đầu.}
+  \note{Top-2 đã được thử trên dev và không thay thế cấu hình stop. Kết luận về reader dựa trên ablation prompt, hành vi từ chối dù có đoạn vàng và lỗi định dạng đáp án trên ViMQA. Bản chẩn đoán Qwen3-4B + prompt tiếng Việt trên full test ViMQA (1.003 câu) giảm tổng token LLM xuống 0,532$\times$ Raw (giữ 14,0\% ngữ cảnh), hết trôi tiếng Anh (0/548 lượt), tăng F1 ánh xạ đúng/không +3,96 điểm (KTC 95\% +1,33 đến +6,55), còn F1 thô ở mức chưa kết luận (−0,23 điểm, KTC −2,38 đến +1,92) do kẹt sớm vòng 2 (52,1\%) và tỷ lệ từ chối Raw vốn thấp (8,4\% lên 12,8\%).}
+\end{frame}
+
+\section{Tài liệu tham khảo}
+
+% Slide 20
+\begin{frame}[t]{Tài liệu tham khảo}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.50\textwidth}
+      \panel{Bài báo và bộ dữ liệu}
+      \footnotesize
+      \textbf{Yun \& Kim (ACL 2026).}
+      \refpaper{IterCOMP: Reasoning-aware Adaptive Prompt Compression for Multi-hop Question Answering.}\par\medskip
+      \textbf{Trivedi và cs. (TACL 2022).}
+      \href{https://aclanthology.org/2022.tacl-1.31/}{MuSiQue: Multihop Questions via Single-hop Question Composition.}\par\medskip
+      \textbf{Le và cs. (LREC 2022).}
+      \href{https://aclanthology.org/2022.lrec-1.700/}{VIMQA: A Vietnamese Dataset for Advanced Reasoning and Explainable Multi-hop Question Answering.}\par\medskip
+      \textbf{Nguyen và cs. (PAKDD 2026).}
+      \href{https://doi.org/10.1007/978-981-92-2014-4_19}{VixSTORY: A Benchmark for Structured Multihop Reasoning in Cross-Institution University Admission Advisory Question Answering.}
+    \end{column}
+    \begin{column}{.45\textwidth}
+      \panel{Phương pháp và mô hình}
+      \footnotesize
+      \textbf{Chen và cs. (Findings of ACL 2024).}
+      \href{https://aclanthology.org/2024.findings-acl.137/}{M3-Embedding (BGE-M3).}\par\medskip
+      \textbf{Liu và cs. (TACL 2024).}
+      \href{https://aclanthology.org/2024.tacl-1.9/}{Lost in the Middle.}\par\medskip
+      \textbf{Chen và cs. (ICML 2024).}
+      \href{https://proceedings.mlr.press/v235/chen24i.html}{Premise Order Matters in Reasoning with Large Language Models.}\par\medskip
+      \textbf{Anthropic (2024).}
+      \href{https://www.anthropic.com/news/contextual-retrieval}{Introducing Contextual Retrieval.}\par\medskip
+      \textbf{Mã nguồn và kết quả.} \repo{Kho Git của nhóm}. Đường dẫn đến báo cáo và export nằm trong README đi kèm.
+    \end{column}
+  \end{columns}
+  \note{Các phương pháp liên quan gồm AutoCompressor (Chevalier và cs., 2023), GIST (Mu và cs., 2023), Selective-Context (Li và cs., 2023), LLMLingua và LongLLMLingua (Jiang và cs., 2023–24), LLMLingua-2 (Pan và cs., 2024), RECOMP (Xu và cs., 2024), R2C (Choi và cs., 2024), Self-Ask (Press và cs., 2023) và IRCoT (Trivedi và cs., 2023).}
+  \note{\par\medskip Biên soạn bằng TikZ/PGFPlots và theme Moloch. Tham chiếu quy trình trình bày khoa học: Kassis và cs. (2026), Scientific Agent Skills, arXiv:2609.00065.}
+  \note{\par\medskip Cảm ơn người nghe. Các số liệu bổ sung có trong ghi chú. Nguồn kết quả và lịch sử các nhánh ghi trong README.}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,37 @@
+{
+  "configuration": {
+    "dataset": "vixstory",
+    "track": "qwen-ablation-vi-prompt",
+    "reader_cap": 256,
+    "context": {
+      "include_titles": true,
+      "separator": "\n",
+      "order": "source"
+    },
+    "context_tokenizer": {
+      "model_id": "meta-llama/Meta-Llama-3-8B-Instruct",
+      "revision": "8afb486c1db24fe5011ec46dfbe5b5dccdb575c2",
+      "local_files_only": false
+    },
+    "reader_prompt_sha256": "13f38247b89ead468db31dbf9637b7c30476f5bfa5363a5b88323188ef363196",
+    "controller_prompt_sha256": "0a87c7318fbff7b2040787ecced425dbbd0662c8777c350eba4b11f6a58acfae",
+    "retriever": {
+      "method": "bm25",
+      "k": 10,
+      "settings": {
+        "k1": 1.5,
+        "b": 0.75,
+        "tokenizer": "NFC, casefold, discard Unicode punctuation, Unicode words",
+        "fields": [
+          "text"
+        ],
+        "tie_break": "passage_id"
+      },
+      "validation_report_sha256": "7bf8c131145a930c43f40a445680f8105903dd5c5c43c5b49f9b7f6c2a392d26"
+    }
+  },
+  "validation_bundle_sha256": "15fc362561daac3c86ca7b762de4fce14f9d51952a1cb395f18ce588beef4441",
+  "transfer_report_sha256": "353281964b371231b3f7f211efa9f820e6131fc2e3a1927dbe4eec818accf437",
+  "selected_report_sha256": "f37b4bac54cd32c821b26d69291854ad16cc5b33b1e8bdd561a342d510b37ba5",
+  "review": "Diagnostic held-out VixSTORY test run for Qwen3-4B-Instruct-2507 + vi-prompt (BM25@10, headers=True, cap=256)."
+}

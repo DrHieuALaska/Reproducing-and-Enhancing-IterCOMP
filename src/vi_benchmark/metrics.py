@@ -32,6 +32,12 @@ ENGLISH_MARKERS = frozenset("a an and are as at be by can did do does for from h
 VIETNAMESE_MARKERS = frozenset("ai bao cho gì khi là làm nào này những sao có của đã để được với và".split())
 
 
+def normalize_punct_spaced(text):
+    """NFC + casefold, replacing Unicode punctuation with spaces to avoid token merging (e.g. 0,5 -> 0 5)."""
+    folded = unicodedata.normalize("NFC", text).casefold()
+    return " ".join("".join(" " if unicodedata.category(c).startswith("P") else c for c in folded).split())
+
+
 def token_f1(predicted, reference):
     pred, gold = predicted.split(), reference.split()
     overlap = sum((Counter(pred) & Counter(gold)).values())
@@ -172,6 +178,25 @@ def evidence_metrics(dataset, arm, prediction, gold, sidecar, trace, algo):
         evidence = {**coverage, "pool_coverage": bucket, "overall_passage_recall": recall,
                     "all_support_passages": complete, "conditional_support_retention": conditional}
         catalog = {segment["id"]: mapping[segment["paragraph_idx"]] for segment in prediction["segment_catalog"]}
+        if iterative and prediction["segment_catalog"]:
+            total_by_p = defaultdict(int)
+            kept_by_p = defaultdict(int)
+            selected_seg_ids = set(prediction["selected_evidence_ids"])
+            selected_body_chars = 0
+            for seg in prediction["segment_catalog"]:
+                seg_len = len(seg["text"])
+                total_by_p[seg["paragraph_idx"]] += seg_len
+                if seg["id"] in selected_seg_ids:
+                    kept_by_p[seg["paragraph_idx"]] += seg_len
+                    selected_body_chars += seg_len
+            gold_char_fracs = [
+                min(1.0, kept_by_p[pidx] / total_by_p[pidx])
+                for pidx in kept_by_p
+                if mapping.get(pidx) in target and total_by_p[pidx] > 0
+            ]
+            evidence["gold_passage_char_coverage"] = fmean(gold_char_fracs) if gold_char_fracs else None
+            ctx_len = len(prediction.get("compressed_context") or "")
+            evidence["header_char_share"] = max(0.0, (ctx_len - selected_body_chars) / ctx_len) if ctx_len else None
 
         def recover(ids):
             return {catalog[sid] for sid in ids} & target
@@ -200,6 +225,9 @@ def score_row(dataset, arm, prediction, raw_prediction, gold, sidecar, reader_ca
     refused = abstention in ("exact_sentinel", "sentinel_variant", "refusal_phrase", "empty_output")
     answer = "" if failure else prediction["predicted_answer"]
     scores = answer_metrics(answer, gold["answer"], dataset)
+    refusal_zeroed_f1 = 0.0 if (failure or refused) else scores["answer_f1"]
+    punct_spaced_f1 = 0.0 if (failure or refused) else token_f1(
+        normalize_punct_spaced(answer), normalize_punct_spaced(gold["answer"]))
     generation_tokens = [prediction.get(f"{stage}_{kind}_tokens")
                          for stage in ("controller", "reader") for kind in ("input", "output")]
     raw_tokens = raw_prediction.get(token_fields[0])
@@ -223,7 +251,8 @@ def score_row(dataset, arm, prediction, raw_prediction, gold, sidecar, reader_ca
         else:
             failure_mode = "reader_error_candidate"
 
-    return {"id": gold["id"], **scores, **evidence,
+    return {"id": gold["id"], **scores, "refusal_zeroed_f1": refusal_zeroed_f1,
+            "punct_spaced_f1": punct_spaced_f1, **evidence,
             "error": failure, "failure_mode": failure_mode, "stop_reason": prediction["stop_reason"],
             "iterations": prediction["iterations"], "controller_calls": len(calls),
             "parse_error_calls": parse_error_count, "parse_error": bool(parse_error_count),
@@ -257,10 +286,12 @@ def mean(values):
 def summarize(rows, controller_cap=None):
     summary = {"n": len(rows)}
     fields = (
-        "answer_f1", "answer_em", "boolean_mapped_f1", "boolean_mapped_em", "paragraph_recall",
+        "answer_f1", "answer_em", "boolean_mapped_f1", "boolean_mapped_em",
+        "refusal_zeroed_f1", "punct_spaced_f1", "paragraph_recall",
         "all_support_paragraphs", "sentence_recall", "sentence_precision", "all_support_sentences",
         "recall_at_k", "all_support_in_pool", "no_gold_in_pool", "overall_passage_recall", "all_support_passages",
-        "conditional_support_retention", "pass_one_support_recall", "pass_one_complete_evidence",
+        "conditional_support_retention", "gold_passage_char_coverage", "header_char_share",
+        "pass_one_support_recall", "pass_one_complete_evidence",
         "followup_gold_added", "replay_dense_only_support_recall", "replay_hybrid_support_recall",
         "iterations", "controller_calls", "parse_error", "output_cap_hit", "abstained", "error",
         "pass_one_answerable_incomplete", "raw_context_tokens", "context_tokens", "context_retention",

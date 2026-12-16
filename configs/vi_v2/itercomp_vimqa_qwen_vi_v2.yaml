@@ -1,0 +1,20 @@
+extends: ../itercomp_vi_qwen_ablation.yaml
+profile: "VIMQA Qwen3-4B Vietnamese v2 (vi_sentencizer, title-aware BGE, bounded explore, native VI prompts)"
+embedding:
+  include_titles: true
+reader:
+  max_new_tokens: 64
+itercomp:
+  stall_policy: explore
+  explore_top_m: 2
+  max_explore_passes: 1
+  max_iterations: 4
+decomposition:
+  strategy: vi_sentencizer
+  language: vi
+context:
+  include_titles: false
+  group_titles_by_paragraph: false
+prompts:
+  controller: ../prompts/controller_vi_v2.txt
+  reader: ../prompts/reader_vimqa_vi_v2.txt
