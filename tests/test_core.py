@@ -162,6 +162,32 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(row["iterations"], 1)
         self.assertEqual(row["stop_reason"], "answerable")
 
+    def test_paragraph_stop_retrieves_whole_bodies_and_stops_on_no_new_paragraph(self):
+        paragraph_profile = load_config(ROOT / "configs/itercomp_stall_stop_paragraph.yaml")
+        c = replace(config(), decomposition=paragraph_profile.decomposition, itercomp=paragraph_profile.itercomp)
+        original = sample()
+        paragraphs = tuple(replace(p, paragraph_text=p.paragraph_text + "  More detail.")
+                           for p in original.paragraphs)
+        for old, new in zip(original.paragraphs, paragraphs):
+            c.embedding.mock_representations[new.paragraph_text] = (
+                c.embedding.mock_representations.pop(old.paragraph_text))
+        follow_up = '{"answer":"unanswerable","follow_up_question":"Where was Alice born?"}'
+        pipeline, encoder, _ = compression(c, responses=[follow_up, follow_up])
+
+        pipeline.decomposer.prepare()
+        row = pipeline.compress(replace(original, paragraphs=paragraphs))
+
+        self.assertIsNone(row["error"])
+        self.assertEqual(row["stop_reason"], "no_progress")
+        self.assertEqual(row["controller_llm_calls"], 2)
+        self.assertEqual(encoder.encoded_texts, len(paragraphs) + 3)
+        self.assertEqual([seg["text"] for seg in row["segment_catalog"]],
+                         [p.paragraph_text for p in paragraphs])
+        self.assertEqual(row["selected_evidence_ids"], ["p3", "p7"])
+        self.assertEqual(row["stall"]["retrieved_evidence_ids"], ["p7"])
+        self.assertEqual(row["compressed_context"],
+                         "\n".join(p.paragraph_text for p in paragraphs if p.idx in (3, 7)))
+
     def test_repeated_queries_and_no_progress_reach_five(self):
         q = sample().question
         response = json.dumps({"answer": "unanswerable", "follow_up_question": q})

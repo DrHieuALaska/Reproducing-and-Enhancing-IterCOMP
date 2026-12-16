@@ -1,5 +1,16 @@
-"""Independent paragraph segmentation; no context expansion or text rewriting."""
+"""Build sentence or whole-paragraph evidence without rewriting the source text."""
 from .schemas import EvidenceSegment
+
+
+class ParagraphDecomposer:
+    def prepare(self):
+        """Whole paragraphs need no preprocessing resources."""
+
+    def decompose(self, paragraphs):
+        # Whole paragraphs occupy the first slot in the shared evidence schema.
+        return [EvidenceSegment(f"p{p.idx}", p.idx, 0, p.paragraph_text, p.title,
+                                0, len(p.paragraph_text))
+                for p in paragraphs if p.paragraph_text.strip()]
 
 
 class SentenceDecomposer:

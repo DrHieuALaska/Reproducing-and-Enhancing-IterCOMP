@@ -11,7 +11,7 @@ from .config import (
     REWRITE_STALL_POLICIES, STALL_VERIFIER_TOP_K, VERIFICATION_STALL_POLICIES,
 )
 from .controller import Controller
-from .decomposition import SentenceDecomposer
+from .decomposition import ParagraphDecomposer, SentenceDecomposer
 from .filtering import percentile_filter, top_unselected
 from .prompt_builder import render_paragraphs, render_segments
 from .reader import Reader
@@ -27,7 +27,8 @@ def query_key(query):
 class CompressionPipeline:
     def __init__(self, config, prompts, encoder=None, controller_backend=None):
         self.config = config
-        self.decomposer = SentenceDecomposer(config.decomposition)
+        self.decomposer = (ParagraphDecomposer() if config.decomposition.strategy == "paragraph"
+                           else SentenceDecomposer(config.decomposition))
         self.encoder = encoder
         policy = config.itercomp.stall_policy
         self.rewrite_prompt = prompts["controller_rewrite"] if policy in REWRITE_STALL_POLICIES else None
@@ -118,7 +119,7 @@ class CompressionPipeline:
                     segments = self.decomposer.decompose(sample.paragraphs)
                 result["segment_catalog"] = [asdict(s) for s in segments]
                 if not segments:
-                    raise ValueError("No nonempty evidence sentences")
+                    raise ValueError("No nonempty evidence segments")
                 texts = [f"{s.title}: {s.text}" if c.embedding.include_titles and s.title else s.text for s in segments]
                 with measured(timings, "evidence_encoding_seconds", c.embedding.device):
                     representations = self.encoder.encode(texts, [s.id for s in segments])

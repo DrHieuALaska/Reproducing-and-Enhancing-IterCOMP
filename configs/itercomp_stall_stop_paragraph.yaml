@@ -1,0 +1,5 @@
+# Retrieve and accumulate whole source paragraphs, keeping the stop policy.
+extends: itercomp_stall_stop.yaml
+profile: paragraph-level IterCOMP with stop; Llama reader and Mistral controller
+decomposition:
+  strategy: paragraph

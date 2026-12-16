@@ -5,14 +5,15 @@ import platform
 from .config import load_config
 
 
-def configure_hf_auth(platform_name, online=True):
-    """Use an existing login or notebook secret; never print/store the credential."""
+def configure_hf_auth(platform_name, online=True, *, prefer_notebook_secret=False):
+    """Select a credential and export it to the subprocess environment after validation."""
     import os
     from huggingface_hub import HfApi, get_token
     if platform_name not in ("kaggle", "colab"):
         raise ValueError("platform_name must be kaggle or colab")
-    token = get_token()
-    source = "existing environment or cached Hugging Face login" if token else None
+    existing_source = "existing environment or cached Hugging Face login"
+    token = None if prefer_notebook_secret else get_token()
+    source = existing_source if token else None
     secret_error = None
     if not token:
         try:
@@ -28,21 +29,30 @@ def configure_hf_auth(platform_name, online=True):
         except Exception as exc:
             # Some exception messages can contain sensitive details; report only type.
             secret_error = type(exc).__name__
+        if not token and prefer_notebook_secret:
+            token = get_token()
+            source = existing_source if token else None
     if not token:
         location = "Kaggle Add-ons > Secrets" if platform_name == "kaggle" else "Colab's Secrets panel"
         print(f"No HF_TOKEN or saved login found. Add a Hugging Face read token named HF_TOKEN in {location}, enable notebook access, then rerun this cell. Public models or complete attached checkpoints may work without a token.")
         return {"authenticated": False, "source": None, "secret_error": secret_error}
-    # Export cached credentials too, so the separate compression/reader processes
-    # inherit the token even if their cache locations differ from the notebook's.
-    os.environ["HF_TOKEN"] = token
     if online:
         try:
             HfApi(token=token).whoami()
-        except Exception:
-            raise RuntimeError("HF_TOKEN was found, but Hugging Face authentication could not be validated. Check internet access and token validity. Update the HF_TOKEN environment variable, or restart the kernel after changing the notebook secret.") from None
+        except Exception as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status in (401, 403):
+                detail = f"HTTP {status}. Check that the selected token is current and can be used with this account."
+            elif isinstance(status, int):
+                detail = f"HTTP {status} from the Hub identity endpoint. Retry when it is available."
+            else:
+                detail = f"{type(exc).__name__} before a usable HTTP response. Check connectivity to huggingface.co from this kernel."
+            raise RuntimeError(f"Hugging Face authentication could not be validated using {source}. {detail}") from None
         print("Hugging Face authentication verified. Gated model access must also be approved for this account.")
     else:
         print("HF_TOKEN found; online validation skipped because INTERNET is False.")
+    # The compression and reader subprocesses inherit the selected credential.
+    os.environ["HF_TOKEN"] = token
     return {"authenticated": bool(online), "token_available": True, "source": source}
 
 

@@ -53,7 +53,7 @@ def validate_artifact_row(row, sample, config, dataset_sha256, contract):
         for s in segments:
             p = paragraphs[s.paragraph_idx]
             if p.paragraph_text[s.start_char:s.end_char] != s.text or s.title != p.title:
-                raise ValueError("Artifact sentence provenance mismatch")
+                raise ValueError("Artifact evidence provenance mismatch")
         selected = row["selected_evidence_ids"]
         if len(set(selected)) != len(selected) or not set(selected) <= catalog.keys():
             raise ValueError("Invalid artifact evidence selection")

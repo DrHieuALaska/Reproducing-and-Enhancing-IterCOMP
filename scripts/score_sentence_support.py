@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 from benchmark import read_jsonl  # noqa: E402
 
 
-LABELS = ROOT / "data/benchmark/calibration/sentence_labels.jsonl"
+LABELS = ROOT / "data/benchmark/calibration/sentence_labels_v3.jsonl"
 
 
 def by_id(rows, kind):
@@ -49,7 +49,18 @@ def checked_selection(label, prediction):
     return set(selected), False
 
 
-def score(labels, predictions, allow_partial=False):
+def title_context_is_present(hop, ids, catalog, context):
+    for sid in ids:
+        segment = catalog[sid]
+        title = segment.get("title")
+        if not title or (segment["paragraph_idx"] == hop["paragraph_idx"] and title != hop["title"]):
+            return False
+        if f"{title}: {segment['text']}" not in context:
+            return False
+    return True
+
+
+def score(labels, predictions, allow_partial=False, titles_in_context=False):
     labels = by_id(labels, "label")
     predictions = by_id(predictions, "prediction")
     extra = predictions.keys() - labels.keys()
@@ -61,7 +72,9 @@ def score(labels, predictions, allow_partial=False):
     for rid, label in labels.items():
         if rid not in predictions:
             continue
-        selected, compression_failed = checked_selection(label, predictions[rid])
+        prediction = predictions[rid]
+        selected, compression_failed = checked_selection(label, prediction)
+        catalog = {s["id"]: s for s in prediction.get("segment_catalog", [])}
         totals["compression_errors"] += compression_failed
         hop_rows = []
         for hop in label["hops"]:
@@ -70,21 +83,44 @@ def score(labels, predictions, allow_partial=False):
             body_sets = [s["sentence_ids"] for s in hop["evidence_sets"] if not s["requires_title"]]
             satisfied = [ids for ids in body_sets if set(ids) <= selected]
             covered = bool(satisfied) if body_sets else None
+            title_sets = [s["sentence_ids"] for s in hop["evidence_sets"] if s["requires_title"]]
+            retained_title_sets = [ids for ids in title_sets if set(ids) <= selected]
+            usable_title_sets = []
+            if titles_in_context:
+                usable_title_sets = [ids for ids in retained_title_sets if title_context_is_present(
+                    hop, ids, catalog, prediction["compressed_context"])]
+            usable = bool(satisfied or usable_title_sets) if body_sets or title_sets else None
             totals["covered_hops"] += bool(covered)
-            hop_rows.append({"hop": hop["hop"], "status": status, "covered": covered, "matched_sets": satisfied})
+            totals["usable_hops"] += bool(usable)
+            if status == "title_required":
+                totals["title_required_sentences_retained"] += bool(retained_title_sets)
+                totals["title_required_hops_covered"] += bool(usable_title_sets)
+            hop_rows.append({"hop": hop["hop"], "status": status, "covered": covered, "matched_sets": satisfied,
+                             "matched_title_sentence_sets": retained_title_sets,
+                             "usable_title_sets": usable_title_sets, "usable": usable})
         eligible = label["body_hops_complete"]
         full = all(v["covered"] is True for v in hop_rows) if eligible else None
         totals["fully_labelled_questions"] += eligible
         totals["covered_questions"] += bool(full)
+        title_eligible = all(h["usable"] is not None for h in hop_rows)
+        full_usable = all(h["usable"] for h in hop_rows) if title_eligible else None
+        totals["title_allowed_fully_labelled_questions"] += title_eligible
+        totals["usable_questions"] += bool(full_usable)
         per_question.append({"id": rid, "compression_failed": compression_failed,
-                             "all_hops_covered": full, "hops": hop_rows})
+                             "all_hops_covered": full, "all_hops_usable": full_usable, "hops": hop_rows})
     n, hits = totals["verified"], totals["covered_hops"]
     nq, hitq = totals["fully_labelled_questions"], totals["covered_questions"]
     summary = {"questions_scored": len(per_question), "compression_errors": totals["compression_errors"],
                "body_verified_hops": n, "covered_hops": hits, "hop_coverage": hits / n if n else None,
                "unresolved_hops": totals["unresolved"], "title_required_hops": totals["title_required"],
                "fully_labelled_questions": nq, "covered_questions": hitq,
-               "complete_chain_coverage": hitq / nq if nq else None}
+               "complete_chain_coverage": hitq / nq if nq else None,
+               "titles_in_context": titles_in_context,
+               "title_required_sentences_retained": totals["title_required_sentences_retained"],
+               "title_required_hops_covered": totals["title_required_hops_covered"],
+               "title_allowed_verified_hops": n + totals["title_required"], "usable_hops": totals["usable_hops"],
+               "title_allowed_fully_labelled_questions": totals["title_allowed_fully_labelled_questions"],
+               "usable_questions": totals["usable_questions"]}
     return {"summary": summary, "per_question": per_question}
 
 
@@ -94,14 +130,17 @@ def main():
     parser.add_argument("--member", help="Path to the JSONL inside a ZIP export")
     parser.add_argument("--labels", type=Path, default=LABELS)
     parser.add_argument("--allow-partial", action="store_true", help="Score an explicitly requested subset")
+    parser.add_argument("--titles-in-context", action="store_true",
+                        help="Credit a title-dependent set when its sentences and titles appear in the rendered context")
     parser.add_argument("--out", type=Path, help="Write summary and per-question results to a new JSON file")
     args = parser.parse_args()
     labels = read_jsonl(args.labels)
     if args.member:
         with ZipFile(args.predictions) as archive, archive.open(args.member) as f:
-            result = score(labels, (json.loads(line) for line in f if line.strip()), args.allow_partial)
+            predictions = [json.loads(line) for line in f if line.strip()]
     else:
-        result = score(labels, read_jsonl(args.predictions), args.allow_partial)
+        predictions = read_jsonl(args.predictions)
+    result = score(labels, predictions, args.allow_partial, args.titles_in_context)
     if args.out:
         with args.out.open("x", encoding="utf-8", newline="\n") as f:
             json.dump(result, f, ensure_ascii=False, indent=2)

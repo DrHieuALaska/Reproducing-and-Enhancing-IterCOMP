@@ -158,8 +158,8 @@ class Config:
         positive_int(self.itercomp.explore_top_m, "explore_top_m")
         if self.context.order != "source" or not self.context.separator:
             raise ValueError("Use source ordering and a nonempty separator")
-        if self.decomposition.strategy != "spacy_sentencizer":
-            raise ValueError("Only non-overlapping spaCy sentencizer is implemented")
+        if self.decomposition.strategy not in ("spacy_sentencizer", "paragraph"):
+            raise ValueError("decomposition.strategy must be spacy_sentencizer or paragraph")
         if self.embedding.backend not in ("bge_m3", "mock"):
             raise ValueError("Unknown embedding backend")
         if self.embedding.dtype not in ("float32", "float16", "bfloat16"):

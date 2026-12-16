@@ -41,6 +41,18 @@ class CloudTests(unittest.TestCase):
         self.assertEqual(result["source"], "kaggle HF_TOKEN secret")
         api.whoami.assert_called_once()
 
+    def test_preferred_kaggle_secret_replaces_an_existing_token(self):
+        hub, api = self.hub("old-token")
+        secrets = SimpleNamespace(UserSecretsClient=Mock(return_value=SimpleNamespace(
+            get_secret=Mock(return_value="  current-secret  "))))
+        with patch.dict(sys.modules, {"huggingface_hub": hub, "kaggle_secrets": secrets}), patch.dict(os.environ, {"HF_TOKEN": "old-token"}), redirect_stdout(io.StringIO()):
+            result = configure_hf_auth("kaggle", prefer_notebook_secret=True)
+            self.assertEqual(os.environ["HF_TOKEN"], "current-secret")
+        self.assertEqual(result["source"], "kaggle HF_TOKEN secret")
+        hub.get_token.assert_not_called()
+        hub.HfApi.assert_called_once_with(token="current-secret")
+        api.whoami.assert_called_once()
+
     def test_missing_secret_guidance_does_not_leak_exception(self):
         hub, _ = self.hub()
         secrets = SimpleNamespace(UserSecretsClient=Mock(side_effect=RuntimeError("sensitive exception detail")))
@@ -63,10 +75,13 @@ class CloudTests(unittest.TestCase):
 
     def test_invalid_token_is_not_silently_accepted_or_exposed(self):
         hub, api = self.hub("synthetic-invalid-token")
-        api.whoami.side_effect = RuntimeError("sensitive provider response")
+        error = RuntimeError("sensitive provider response")
+        error.response = SimpleNamespace(status_code=401)
+        api.whoami.side_effect = error
         with patch.dict(sys.modules, {"huggingface_hub": hub}), patch.dict(os.environ, {}, clear=True):
-            with self.assertRaisesRegex(RuntimeError, "authentication could not be validated") as raised:
+            with self.assertRaisesRegex(RuntimeError, "authentication could not be validated.*HTTP 401") as raised:
                 configure_hf_auth("kaggle")
+            self.assertNotIn("HF_TOKEN", os.environ)
         self.assertNotIn("synthetic-invalid-token", str(raised.exception))
         self.assertNotIn("sensitive provider response", str(raised.exception))
 

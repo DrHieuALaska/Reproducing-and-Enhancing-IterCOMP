@@ -2,6 +2,18 @@
 
 Python 3.10+. The benchmark and diagnostic tools use only the standard library. A modular original IterCOMP implementation is available under `src/itercomp`, with separate cloud GPU compression and reader stages.
 
+## Project baseline
+
+Use **IterCOMP + stop with paragraph titles** as the reference for new experiments. BGE-M3 scores each sentence with its paragraph title, and the controller and reader receive titles beside the retained sentences. The [baseline config](configs/itercomp_stall_stop_with_titles.yaml) pins the checkpoints used in the calibration run. The previous no-title run can still be reproduced with `configs/itercomp_stall_stop.yaml`.
+
+On the same 150 calibration questions, answer EM rose from **10.00% to 14.00%** and F1 from **13.96% to 18.96%**. The improvement also holds when blank answers receive zero credit. See the [sentence-level results and archived controls](docs/calibration_sentence_labels_title_audit.md#baseline-selection).
+
+```sh
+python scripts/run_experiment.py --stage both --method itercomp --config configs/itercomp_stall_stop_with_titles.yaml --split calibration --output-dir results/calibration_stop_with_titles --resume
+```
+
+The [bridge follow-up notebook](notebooks/run_bridge_followup_calibration_kaggle.ipynb) uses 38 decisions from this baseline. Attach the repository ZIP in Kaggle to run the replay.
+
 Download the exact v1.0 answerable train/dev JSONL files from the [official repository](https://github.com/stonybrooknlp/musique) or [mirror](https://huggingface.co/datasets/voidful/MuSiQue/tree/main). Place under `data/raw/`.
 
 ```sh
@@ -245,7 +257,7 @@ Reading loads only the reader. The same compression can be reused without modifi
 python scripts/run_experiment.py --stage read --config configs/itercomp_qwen_mistral.yaml --split smoke --compression-results results/smoke_mistral_compression_2/compression_results.jsonl --output-dir results/smoke_qwen_mistral_2
 ```
 
-After cloud smoke validation, select the predefined calibration split in a separate run. This command is provided for the user to execute; it was not run during implementation:
+These commands run the original reproduction configuration on the predefined calibration split. For the project baseline used in new comparisons, use the title-enabled config above.
 
 ```bash
 python scripts/run_experiment.py --stage both --method itercomp --config configs/itercomp_llama_mistral.yaml --split calibration --output-dir results/calibration_llama_mistral
