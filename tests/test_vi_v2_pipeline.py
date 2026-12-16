@@ -24,7 +24,7 @@ from tests.test_core import ROOT, compression, config, sample
 from tests.test_evaluate_vi import vixstory_fixture
 from tests.test_stall_policy import STALL_REPLY
 from vi_benchmark.data import vixstory_inputs, write_bundle
-from vi_benchmark.metrics import normalize_punct_spaced, score_row
+from vi_benchmark.metrics import abstention_kind, normalize_punct_spaced, score_row
 
 
 class VietnameseV2PipelineTests(unittest.TestCase):
@@ -206,6 +206,24 @@ class VietnameseV2PipelineTests(unittest.TestCase):
         self.assertEqual(row["refusal_zeroed_f1"], 0.0)  # Diagnostic refusal-zeroed F1 is 0
         self.assertAlmostEqual(row["gold_passage_char_coverage"], 0.4, places=4)
         self.assertAlmostEqual(row["header_char_share"], 16 / 56, places=4)
+
+    def test_vietnamese_refusal_prefixes_catch_qwen_preambles_without_false_positives(self):
+        for text in (
+            "Thông tin không cung cấp số lượng giảng viên.\nINSUFFICIENT_INFORMATION",
+            "Thông tin không đề cập đến quy định này.",
+            "Thông tin được cung cấp không có chi tiết về học phí.",
+            "Tài liệu không cung cấp dữ kiện về trường này.",
+            "Ngữ cảnh không đề cập đến học bổng.",
+            "Không có dữ kiện để trả lời câu hỏi.",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(abstention_kind(text), "refusal_phrase")
+        # Partial answer that answers part 1 and flags part 2 must stay "answered"
+        partial = (
+            "Không tính điểm ưu tiên. Thông tin không đề cập đến cách tính điểm xét tuyển "
+            "cao nhất của Trường Đại học Bách khoa. INSUFFICIENT_INFORMATION"
+        )
+        self.assertEqual(abstention_kind(partial), "answered")
 
     def test_cli_new_overrides_reach_resolved_config(self):
         with TemporaryDirectory() as tmp:

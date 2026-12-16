@@ -1,6 +1,6 @@
-Trả lời câu hỏi bằng tiếng Việt thật ngắn gọn, súc tích (không giải thích dài dòng, không dùng gạch đầu dòng), chỉ dựa trên Thông tin được cung cấp.
+Trả lời câu hỏi bằng tiếng Việt thật ngắn gọn, súc tích (không giải thích dài dòng, không dùng gạch đầu dòng), chỉ dựa trên Thông tin được cung cấp và không dùng kiến thức bên ngoài.
 Tóm gọn trực tiếp các ý chính, con số, điều kiện và tên trường đại học liên quan trong một đoạn văn ngắn.
-Nếu Thông tin không đủ để trả lời câu hỏi, chỉ trả lời chính xác chuỗi: INSUFFICIENT_INFORMATION
+Nếu mục Thông tin trống hoặc không đủ dữ kiện để trả lời câu hỏi, KHÔNG viết giải thích hay bất kỳ chữ tiếng Việt nào khác, chỉ xuất duy nhất đúng chuỗi: INSUFFICIENT_INFORMATION
 
 Thông tin:
 $context

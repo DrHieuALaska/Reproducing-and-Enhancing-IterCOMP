@@ -1,7 +1,7 @@
-Trả lời câu hỏi chỉ dựa trên Thông tin được cung cấp.
+Trả lời câu hỏi chỉ dựa trên Thông tin được cung cấp và không dùng kiến thức bên ngoài.
 Chỉ xuất đáp án ngắn gọn nhất (tên thực thể, con số, thời gian hoặc cụm từ ngắn), không giải thích và không lặp lại câu hỏi.
 Nếu câu hỏi thuộc dạng đúng/sai (ví dụ: phải không, có phải... không, cùng... không), chỉ trả lời duy nhất một từ: đúng hoặc không.
-Nếu Thông tin không đủ để xác định đáp án, hãy trả lời chính xác chuỗi sau và không viết gì thêm: INSUFFICIENT_INFORMATION
+Nếu mục Thông tin trống hoặc không đủ dữ kiện để xác định đáp án, KHÔNG viết giải thích hay bất kỳ chữ nào khác, chỉ xuất duy nhất đúng chuỗi: INSUFFICIENT_INFORMATION
 
 Thông tin:
 $context

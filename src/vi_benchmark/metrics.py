@@ -21,7 +21,12 @@ BOOLEAN_EQUIVALENTS = {
 }
 REFUSAL_PREFIXES = (
     "không đủ thông tin", "thông tin không đủ", "thông tin được cung cấp không đủ",
-    "không có đủ thông tin", "không có thông tin", "không có dữ liệu", "thiếu thông tin",
+    "thông tin được cung cấp không", "thông tin cung cấp không",
+    "thông tin không cung cấp", "thông tin không đề cập", "thông tin không nêu",
+    "tài liệu không cung cấp", "tài liệu không đề cập",
+    "ngữ cảnh không cung cấp", "ngữ cảnh không đề cập",
+    "không có đủ thông tin", "không có thông tin", "không có dữ liệu", "không có dữ kiện",
+    "thiếu thông tin",
     "tôi không có đủ thông tin", "tôi không thể trả lời", "không thể trả lời",
     "không thể xác định", "không xác định được", "không tìm thấy thông tin",
     "insufficient information", "there is insufficient information", "not enough information",
