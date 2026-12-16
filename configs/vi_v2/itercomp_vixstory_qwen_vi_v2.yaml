@@ -3,7 +3,7 @@ profile: "VixSTORY Qwen3-4B Vietnamese v2 (vi_sentencizer, title-aware BGE, grou
 embedding:
   include_titles: true
 reader:
-  max_new_tokens: 384
+  max_new_tokens: 256
 itercomp:
   stall_policy: explore
   explore_top_m: 2

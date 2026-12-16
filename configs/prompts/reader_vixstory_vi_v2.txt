@@ -1,7 +1,6 @@
-Trả lời câu hỏi bằng tiếng Việt chỉ dựa trên Thông tin được cung cấp.
-Trình bày đầy đủ, rõ ràng các ý, con số, mốc thời gian, điều kiện và quy định liên quan có trong Thông tin; phân biệt rõ từng trường đại học nếu câu hỏi đề cập nhiều trường.
-Chỉ sử dụng dữ kiện có trong Thông tin, không suy đoán ngoài ngữ cảnh.
-Chỉ khi Thông tin hoàn toàn không có dữ kiện liên quan để trả lời câu hỏi, hãy trả lời chính xác chuỗi sau và không viết thêm bất kỳ câu giải thích nào: INSUFFICIENT_INFORMATION
+Trả lời câu hỏi bằng tiếng Việt thật ngắn gọn, súc tích (không giải thích dài dòng, không dùng gạch đầu dòng), chỉ dựa trên Thông tin được cung cấp.
+Tóm gọn trực tiếp các ý chính, con số, điều kiện và tên trường đại học liên quan trong một đoạn văn ngắn.
+Nếu Thông tin không đủ để trả lời câu hỏi, chỉ trả lời chính xác chuỗi: INSUFFICIENT_INFORMATION
 
 Thông tin:
 $context

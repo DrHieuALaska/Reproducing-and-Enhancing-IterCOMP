@@ -137,7 +137,7 @@ class VietnameseV2PipelineTests(unittest.TestCase):
     def test_qwen_vi_v2_configs_prompts_and_track_contract(self):
         for dataset, expected_cap, expected_grouped, expected_win in (
             ("vimqa", 64, False, 0),
-            ("vixstory", 384, True, 1),
+            ("vixstory", 256, True, 1),
         ):
             with self.subTest(dataset=dataset):
                 path = track_config_path(dataset, "qwen-vi-v2")
