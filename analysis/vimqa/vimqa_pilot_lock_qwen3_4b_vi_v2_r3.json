@@ -1,0 +1,24 @@
+{
+  "configuration": {
+    "dataset": "vimqa",
+    "track": "qwen-vi-v2",
+    "reader_cap": 64,
+    "context": {
+      "include_titles": false,
+      "separator": "\n",
+      "order": "source"
+    },
+    "context_tokenizer": {
+      "model_id": "meta-llama/Meta-Llama-3-8B-Instruct",
+      "revision": "8afb486c1db24fe5011ec46dfbe5b5dccdb575c2",
+      "local_files_only": false
+    },
+    "reader_prompt_sha256": "b1c43ac96f8ef8a6203aafaf45433395a2d5553e902949933b905c10c2b199a7",
+    "controller_prompt_sha256": "dc82833de9851cc6d09a407b73b755c77a7a9c40bedb203f42473cb6c528c2d6",
+    "retriever": null
+  },
+  "validation_bundle_sha256": "79d15fec583e53bed7ffb501e88dde7738543ab3035b428a59ad0e9aa87cf3f7",
+  "transfer_report_sha256": "bc01917c93ff9915036a7b5809a9a05ea8d7d2f542a3d1ce6a08378c9196badc",
+  "selected_report_sha256": "43bacf485d4b9dc67a8f09fde50ef15c1967caba4de269f29319d99184c39ddb",
+  "review": "Reviewed 60-question validation pilot for qwen-vi-v2 (Qwen3-4B-Instruct-2507, vi_sentencizer, title-aware BGE-M3, bounded explore, native Vietnamese prompts)."
+}

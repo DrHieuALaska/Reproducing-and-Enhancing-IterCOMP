@@ -1,0 +1,215 @@
+{
+  "comparison_scope": "diagnostic",
+  "vimqa": {
+    "n": 1003,
+    "official_n": 1003,
+    "track": "qwen-vi-v2",
+    "subset": null,
+    "pilot_lock_sha256": "f023dd277c6482b85e883ec9f0aa4f22663c3b54b9cff5a218faf2b73439bb84",
+    "compression_gain": {
+      "delta_f1": 0.005497462391856042,
+      "paired_ci95": [
+        -0.02159765744375672,
+        0.03353615539529405
+      ],
+      "pooled_context_retention": 0.15965891257591733,
+      "non_boolean": {
+        "n": 701,
+        "delta": -0.016385228560582582,
+        "paired_ci95": [
+          -0.04720744104732558,
+          0.015059237054752631
+        ],
+        "cluster_ci95": [
+          -0.04926371228335207,
+          0.016803937794062623
+        ],
+        "pooled_context_retention": 0.15194107972458837
+      },
+      "abstention_by_arm": {
+        "raw": 0.06979062811565304,
+        "baseline": 0.07976071784646062,
+        "oracle": 0.03389830508474576
+      }
+    },
+    "oracle_recovery": {
+      "baseline_over_oracle": 0.8113374764475406,
+      "oracle_minus_baseline_f1": 0.1417393562295909,
+      "retrieved_gold_decomposition": {}
+    },
+    "token_economy": {
+      "baseline_over_raw_llm_tokens": 0.7330788134999332
+    },
+    "stall": {
+      "no_progress_rate": 0.18544366899302095,
+      "iterations": 1.4576271186440677,
+      "controller_calls_saved_vs_cap": 0.6355932203389831
+    },
+    "hop_and_failure": {
+      "hop_level": {},
+      "labeled_paragraphs": {
+        "1": {
+          "n": 385,
+          "baseline_f1": 0.629480987477551,
+          "delta_f1_vs_raw": -0.018815468185410276
+        },
+        "2": {
+          "n": 618,
+          "baseline_f1": 0.5971266534458495,
+          "delta_f1_vs_raw": 0.02064386736313037
+        }
+      },
+      "parse_error_rate": 0.0,
+      "english_followup_rate": 0.0,
+      "abstention_rate": 0.07976071784646062,
+      "failure_modes": {
+        "reader_error_candidate": 357,
+        "compression_loss": 135,
+        "abstention_with_evidence": 45
+      }
+    }
+  },
+  "vixstory": {
+    "n": 1700,
+    "official_n": 1700,
+    "track": "qwen-vi-v2",
+    "subset": null,
+    "pilot_lock_sha256": "6b6384f11d12e391dfd305a8de3cfa1526f7d9870296baf03e219b87cbdef424",
+    "compression_gain": {
+      "delta_f1": -0.01842985343242025,
+      "paired_ci95": [
+        -0.02568745299568638,
+        -0.011454042939060195
+      ],
+      "pooled_context_retention": 0.432534662369589,
+      "non_boolean": null,
+      "abstention_by_arm": {
+        "raw": 0.18470588235294116,
+        "baseline": 0.21176470588235294,
+        "oracle": 0.07529411764705882
+      }
+    },
+    "oracle_recovery": {
+      "baseline_over_oracle": 0.7480856598185934,
+      "oracle_minus_baseline_f1": 0.1364722918545993,
+      "retrieved_gold_decomposition": {
+        "oracle_minus_retrieved_gold": {
+          "n": 1700,
+          "delta": 0.24370902543642298,
+          "paired_ci95": [
+            0.23067350564911923,
+            0.25693553839450567
+          ],
+          "cluster_ci95": [
+            0.22565206591139134,
+            0.2617592964025069
+          ]
+        },
+        "retrieved_gold_minus_baseline": {
+          "n": 1700,
+          "delta": -0.10723673358182367,
+          "paired_ci95": [
+            -0.11858429950355069,
+            -0.09569129515039355
+          ],
+          "cluster_ci95": [
+            -0.11869353586086001,
+            -0.09602728859077028
+          ]
+        }
+      }
+    },
+    "token_economy": {
+      "baseline_over_raw_llm_tokens": 1.4449702551018602
+    },
+    "stall": {
+      "no_progress_rate": 0.0488235294117647,
+      "iterations": 2.171764705882353,
+      "controller_calls_saved_vs_cap": 0.27607843137254906
+    },
+    "hop_and_failure": {
+      "hop_level": {
+        "1": {
+          "n": 212,
+          "baseline_f1": 0.6040745566938389,
+          "delta_f1_vs_raw": -0.0010469103261763102
+        },
+        "2": {
+          "n": 206,
+          "baseline_f1": 0.4878610515690314,
+          "delta_f1_vs_raw": -0.01437755922000797
+        },
+        "3": {
+          "n": 883,
+          "baseline_f1": 0.3227939134087972,
+          "delta_f1_vs_raw": -0.023063391647235868
+        },
+        "4": {
+          "n": 196,
+          "baseline_f1": 0.440896946086526,
+          "delta_f1_vs_raw": -0.030377563778304865
+        },
+        "5": {
+          "n": 203,
+          "baseline_f1": 0.43818009852289524,
+          "delta_f1_vs_raw": -0.009005178924070833
+        }
+      },
+      "labeled_paragraphs": {},
+      "parse_error_rate": 0.0,
+      "english_followup_rate": 0.0,
+      "abstention_rate": 0.21176470588235294,
+      "failure_modes": {
+        "reader_error_candidate": 219,
+        "stage_1_retrieval_miss": 1430,
+        "compression_loss": 44,
+        "abstention_with_evidence": 5
+      }
+    }
+  },
+  "musique_ans": {
+    "n": 2417,
+    "split": "dev",
+    "reader_prompt": "original",
+    "compression_gain": {
+      "delta_f1": 0.1117,
+      "paired_ci95": null,
+      "pooled_context_retention": 0.18494833266442917,
+      "abstention_by_arm": {
+        "raw": 0.844435250310302,
+        "baseline": 0.6077782374844849,
+        "oracle": 0.3822920976417046
+      }
+    },
+    "oracle_recovery": {
+      "baseline_over_oracle": 0.45338767193071833,
+      "oracle_minus_baseline_f1": 0.2146
+    },
+    "token_economy": {
+      "baseline_over_raw_llm_tokens": 0.9474257451116065
+    },
+    "stall": {
+      "no_progress_rate": 0.7352089366983864,
+      "iterations": 2.4567645841952834,
+      "controller_calls_saved_vs_cap": 0.5086470831609433,
+      "controller_calls_saved_vs_original": 0.42017381115125474
+    },
+    "hop_and_failure": {
+      "hop_level": {
+        "2": {
+          "baseline_f1": 0.2338
+        },
+        "3": {
+          "baseline_f1": 0.1381
+        },
+        "4": {
+          "baseline_f1": 0.0806
+        }
+      },
+      "parse_error_rate": 0.0008274720728175424,
+      "abstention_rate": 0.6077782374844849,
+      "english_followup_rate": null,
+      "failure_modes": null
+    }
+  }
+}

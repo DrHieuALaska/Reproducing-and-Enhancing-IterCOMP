@@ -1,6 +1,6 @@
 # MuSiQue-Ans benchmark starter
 
-The [Vietnamese benchmark runbook](docs/vietnamese_benchmarks.md) covers VIMQA, VixSTORY retrieval, staged execution, and paired scoring.
+The [Vietnamese baseline comparison](docs/vietnamese_baseline_selection.md) explains why IterCOMP + stop remains the shared compression baseline and where Qwen3-4B v2 R3 scores higher ([diagnostic cross-benchmark JSON](analysis/cross_benchmark_diagnostic_qwen_vi_v2_r3.json)). For the full stage-by-stage synthesis and fidelity mapping, see [evolution and fidelity analysis](docs/evolution_and_fidelity_analysis.md) and the [VIMQA pipeline comparison](docs/vimqa_pipeline_and_comparison.md). The [Vietnamese benchmark runbook](docs/vietnamese_benchmarks.md) covers VIMQA, VixSTORY retrieval, staged execution, and paired scoring.
 
 Python 3.10+. The benchmark and diagnostic tools use only the standard library. A modular original IterCOMP implementation is available under `src/itercomp`, with separate cloud GPU compression and reader stages.
 

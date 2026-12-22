@@ -1,0 +1,38 @@
+{
+  "configuration": {
+    "dataset": "vixstory",
+    "track": "qwen-vi-v2",
+    "reader_cap": 256,
+    "context": {
+      "include_titles": true,
+      "separator": "\n",
+      "order": "source",
+      "group_titles_by_paragraph": true
+    },
+    "context_tokenizer": {
+      "model_id": "meta-llama/Meta-Llama-3-8B-Instruct",
+      "revision": "8afb486c1db24fe5011ec46dfbe5b5dccdb575c2",
+      "local_files_only": false
+    },
+    "reader_prompt_sha256": "c2184f56536ce50991c9f212b4d2d2104031b3433cba8dc83f9746219712ceb5",
+    "controller_prompt_sha256": "dc82833de9851cc6d09a407b73b755c77a7a9c40bedb203f42473cb6c528c2d6",
+    "retriever": {
+      "method": "bm25",
+      "k": 10,
+      "settings": {
+        "k1": 1.5,
+        "b": 0.75,
+        "tokenizer": "NFC, casefold, discard Unicode punctuation, Unicode words",
+        "fields": [
+          "text"
+        ],
+        "tie_break": "passage_id"
+      },
+      "validation_report_sha256": "7bf8c131145a930c43f40a445680f8105903dd5c5c43c5b49f9b7f6c2a392d26"
+    }
+  },
+  "validation_bundle_sha256": "15fc362561daac3c86ca7b762de4fce14f9d51952a1cb395f18ce588beef4441",
+  "transfer_report_sha256": "353281964b371231b3f7f211efa9f820e6131fc2e3a1927dbe4eec818accf437",
+  "selected_report_sha256": "5b8c98a56c809f41619cd1d44b79996f5ece0ac121e4c4577d28b1e479f38f26",
+  "review": "Reviewed 60-question validation pilot for qwen-vi-v2 (Qwen3-4B-Instruct-2507, vi_sentencizer, title-aware BGE-M3, bounded explore, native Vietnamese prompts)."
+}
