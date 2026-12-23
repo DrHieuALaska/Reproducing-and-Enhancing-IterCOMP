@@ -4,7 +4,7 @@ This report records the title-enabled answer-only control. See the [final takeaw
 
 ## Summary
 
-The current baseline scores **18.96 answer F1 on calibration** and **20.22 on held-out evaluation**. The archives show two intervention points. Calibration retained all verified evidence for 21 of 52 fully labelled questions, and the reader abstained on 7 of those 21. Start with a reader-only ablation on the saved title-enabled contexts. Test bridge-grounded follow-ups as the main retrieval experiment, with a budgeted sentence-neighbor expansion as a cheap comparison.
+The title-enabled answer-only control scored **18.96 answer F1 on calibration** and **20.22 on held-out evaluation**. Calibration retained all verified evidence for 21 of 52 fully labelled questions, and the reader abstained on 7 of those 21. These findings motivated a reader-only ablation on the saved title-enabled contexts and the retrieval experiments proposed below.
 
 ## Baseline results
 
