@@ -1,4 +1,6 @@
-# Implementation completion report
+# Original reproduction implementation report
+
+This report records the original implementation. See the [current README](../README.md) for the maintained full-evaluation workflows.
 
 ## Files
 
@@ -7,13 +9,12 @@ Modified for this implementation: `README.md` and `.gitignore`.
 Created:
 
 * Packaging: `pyproject.toml`, `requirements.txt`, `requirements-gpu.txt`.
-* Configuration profiles: `configs/itercomp_llama_mistral.yaml`, `configs/itercomp_qwen_mistral.yaml`, `configs/itercomp_llama_qwen.yaml`, `configs/itercomp_qwen_qwen.yaml`; aliases/baselines `itercomp_original.yaml`, `raw_documents.yaml`, `oracle.yaml`; software-only `mock_synthetic.yaml`.
+* Configuration profiles: `configs/itercomp_llama_mistral.yaml`; aliases/baselines `itercomp_original.yaml`, `raw_documents.yaml`, `oracle.yaml`; software-only `mock_synthetic.yaml`.
 * Core package under `src/itercomp/`: `__init__.py`, `config.py`, `schemas.py`, `dataset.py`, `decomposition.py`, `embedding.py`, `relevance.py`, `filtering.py`, `accumulation.py`, `controller.py`, `stopping.py`, `prompt_builder.py`, `reader.py`, `pipeline.py`, `telemetry.py`, `serialization.py`, `artifacts.py`, `experiment.py`, `oracle.py`, `tokenization.py`, `cloud.py`.
 * Backends under `src/itercomp/backends/`: `__init__.py`, `base.py`, `mock.py`, `transformers_backend.py`, `openai_compatible.py`.
 * External packaged templates: `src/itercomp/prompts/controller.txt`, `reader.txt`.
 * CLI tools: `scripts/run_experiment.py`, `scripts/evaluate_run.py`, `scripts/merge_results.py`.
 * Tests: `tests/__init__.py`, `tests/test_core.py`, `tests/test_backends.py`, `tests/test_embedding.py`, `tests/test_experiment.py`; synthetic `tests/fixtures/inputs.jsonl` and `gold.jsonl`.
-* Notebooks: `notebooks/run_itercomp_kaggle.ipynb`, `notebooks/run_itercomp_colab.ipynb`.
 * Documentation: `docs/architecture.md`, `docs/reproduction_notes.md`, this report.
 
 The existing benchmark, diagnostics, benchmark tests, prepared splits, manifest, raw data, and prior user changes were preserved. No experimental results were overwritten or committed.
@@ -40,7 +41,7 @@ Lightweight spaCy and pypdf were installed locally; pypdf was used to read the s
 
 ## Assumptions and remaining cloud checks
 
-Default reader is Llama-3-8B-Instruct and controller is Mistral-7B-Instruct-v0.3. Those exact variants are assumptions. The main paper controller checkpoint, exact reader prompt, segmentation library, title policy, interpolation, ordering, generation limits, quantization and batch size are either underspecified or cloud implementation choices. They are explicitly documented in [reproduction notes](reproduction_notes.md). Qwen profiles are model adaptations. Pin checkpoint revisions and preserve local checkpoint source versions before research runs.
+Default reader is Llama-3-8B-Instruct and controller is Mistral-7B-Instruct-v0.3. Those exact variants are assumptions. The main paper controller checkpoint, exact reader prompt, segmentation library, title policy, interpolation, ordering, generation limits, quantization and batch size are either underspecified or cloud implementation choices. They are explicitly documented in [reproduction notes](reproduction_notes.md). Pin checkpoint revisions and preserve local checkpoint source versions before research runs.
 
 The GPU stack has not been validated. The user must manually verify HF access, actual T4/NF4 loading, dependency compatibility, official dense/sparse outputs, context limits, peak memory and real smoke behavior on Kaggle/Colab. Compression loads encoder and controller, releases them, then the reader stage loads only the reader. Separate notebook processes release the CUDA context between stages; dual-T4 devices use explicit independent placement. No OOM fallback changes the algorithm or precision. Available memory depends on actual models/contexts and remains unmeasured locally.
 

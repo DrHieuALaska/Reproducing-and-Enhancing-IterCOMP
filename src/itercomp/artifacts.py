@@ -1,4 +1,5 @@
 """Compression artifact verification before any reader model is loaded."""
+from copy import deepcopy
 import json
 from pathlib import Path
 from .config import canonical_hash, compression_settings
@@ -71,7 +72,7 @@ def validate_artifact_row(row, sample, config, dataset_sha256, contract):
             raise ValueError("Baseline artifact context mismatch")
 
 
-def inspect_artifacts(path, samples, config, dataset_sha256, hashes):
+def inspect_artifacts(path, samples, config, dataset_sha256, hashes, *, archived_source_sha256=None):
     path = Path(path)
     meta_path = path.parent / "run_metadata.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -79,8 +80,22 @@ def inspect_artifacts(path, samples, config, dataset_sha256, hashes):
     if identity["stage"] != "compress" or identity["dataset_sha256"] != dataset_sha256:
         raise ValueError("Expected compression metadata for the same input dataset")
     method = identity["method"]
-    contract = compression_contract(config, method, hashes)
-    if identity["compression_contract"] != contract:
+    expected = compression_contract(config, method, hashes)
+    contract = identity["compression_contract"]
+    comparable = contract
+    if archived_source_sha256 is not None:
+        if contract["algorithm_source_sha256"] != archived_source_sha256:
+            raise ValueError("Compression artifact source does not match the requested archive revision")
+        expected["algorithm_source_sha256"] = archived_source_sha256
+        comparable = deepcopy(contract)
+        algorithm = comparable["settings"].get("itercomp", {})
+        # Old archives included inactive settings for experimental variants.
+        for key, default in (("explore_top_m", 2), ("bridge_memory", False)):
+            if key in algorithm and algorithm[key] == default:
+                del algorithm[key]
+        if method == "itercomp":
+            algorithm.setdefault("stall_policy", "none")
+    if comparable != expected:
         raise ValueError("Compression settings changed (encoder/controller/prompt/decomposition/scoring/filtering/format/source). Recompress or select the matching config")
     if meta["status"] in ("running", "interrupted") or not meta.get("selected_subset_complete"):
         raise ValueError("Finish or resume compression before reading its artifacts")

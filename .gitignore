@@ -6,3 +6,5 @@ build/
 dist/
 mock_runs/
 data/raw/
+results/
+.ipynb_checkpoints/

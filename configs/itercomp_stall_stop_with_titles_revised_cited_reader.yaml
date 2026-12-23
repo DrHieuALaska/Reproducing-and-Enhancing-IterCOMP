@@ -1,0 +1,6 @@
+extends: itercomp_stall_stop_with_titles.yaml
+profile: IterCOMP + stop with paragraph titles and revised cited-facts reader
+reader:
+  max_new_tokens: 384
+prompts:
+  reader_format: revised_cited_facts

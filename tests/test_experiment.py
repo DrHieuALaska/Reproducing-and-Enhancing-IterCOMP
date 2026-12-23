@@ -114,6 +114,30 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(file_hash(artifact), original_hash)
         self.assertEqual(b["predicted_answer"], "London")
 
+    def test_titled_stop_skips_stalled_call_and_reader_reuses_context(self):
+        self.c.itercomp.stall_policy = "stop"
+        self.c.context.include_titles = self.c.embedding.include_titles = True
+        representations = self.c.embedding.mock_representations
+        for paragraph in self.raw["paragraphs"]:
+            body = paragraph["paragraph_text"]
+            representations[f"{paragraph['title']}: {body}"] = representations[body]
+        follow_up = json.dumps({"answer": "unanswerable", "follow_up_question": self.raw["question"]})
+        self.c.controller.mock_responses = [follow_up]
+        artifact = self.compress()
+        before = file_hash(artifact)
+        self.c.prompts.reader_format = "revised_cited_facts"
+        self.c.reader.max_new_tokens = 384
+        self.c.reader.mock_responses = ["Fact [p3_s0]\nANSWER: Paris"]
+        with patch("itercomp.experiment.create_encoder", side_effect=AssertionError("reader loaded encoder")):
+            row = next(read_jsonl(self.read(artifact)))
+        self.assertIsNone(row["error"])
+        self.assertEqual(row["stop_reason"], "no_progress")
+        self.assertEqual(row["iterations"], 1)
+        self.assertEqual(row["controller_llm_calls"], 1)
+        self.assertEqual(row["predicted_answer"], "Paris")
+        self.assertEqual(row["reader_cited_sentence_ids"], ["p3_s0"])
+        self.assertEqual(file_hash(artifact), before)
+
     def test_reuse_rejects_compression_setting_changes_before_loading(self):
         artifact = self.compress()
         changes = [("embedding", "model_id", "other"), ("embedding", "batch_size", 1),

@@ -15,8 +15,9 @@ from itercomp.embedding import MockEncoder
 from itercomp.filtering import percentile_filter
 from itercomp.pipeline import CompressionPipeline, ReaderPipeline
 from itercomp.prompt_builder import load_prompts, render_segments
+from itercomp.reader import Reader
 from itercomp.relevance import semantic_score, lexical_score, score_evidence
-from itercomp.schemas import EvidenceSegment, EvidenceScore, Representation
+from itercomp.schemas import EvidenceSegment, EvidenceScore, GenerationResult, Representation
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,6 +39,21 @@ def compression(c=None, responses=None):
 
 
 class CoreTests(unittest.TestCase):
+    def test_cited_reader_keeps_grouped_ids_and_detects_partial_answers(self):
+        backend = MockBackend([])
+        reader = Reader(backend, "$question\n$context")
+        result = "Facts:\nOne fact [p3_s0, p7_s0]\nANSWER: Paris"
+        backend.generate = lambda messages: GenerationResult(result, 20, 25, 0, "stop")
+        row = reader.cited_answer("Q?", "C", ["p3_s0"], max_new_tokens=25)
+        self.assertEqual(row["predicted_answer"], "Paris")
+        self.assertEqual(row["reader_cited_sentence_ids"], ["p3_s0", "p7_s0"])
+        self.assertEqual(row["reader_unknown_citation_ids"], ["p7_s0"])
+        self.assertEqual(len(row["reader_cited_facts"]), 1)
+        backend.generate = lambda messages: GenerationResult(result, 20, 25, 0, "length")
+        row = reader.cited_answer("Q?", "C", ["p3_s0"], max_new_tokens=25)
+        self.assertEqual(row["predicted_answer"], "")
+        self.assertEqual(row["reader_parse_status"], "truncated")
+
     def test_sentence_offsets_abbreviations_unicode_empty(self):
         s = input_sample({"id": "SECRET_ID", "question": "Q?", "paragraphs": [
             {"idx": 9, "title": "T", "paragraph_text": "Dr. Smith visited Hà Nội.  She stayed!\nReally?"},

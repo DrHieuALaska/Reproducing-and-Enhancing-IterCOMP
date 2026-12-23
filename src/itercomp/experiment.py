@@ -98,22 +98,29 @@ def run_compression(config, inputs_path, output_dir, method="itercomp", gold_pat
     return Path(output_dir) / "compression_results.jsonl"
 
 
-def run_reader(config, inputs_path, compression_path, output_dir, limit=None, sample_ids=None, resume=False):
+def run_reader(config, inputs_path, compression_path, output_dir, limit=None, sample_ids=None, resume=False,
+               *, archived_source_sha256=None):
     config.validate()
     all_samples = load_inputs(inputs_path)
     prompts = load_prompts(config)
     hashes = prompt_hashes(prompts)
     dataset_hash = file_hash(inputs_path)
-    compression_meta, available_ids = inspect_artifacts(compression_path, all_samples, config, dataset_hash, hashes)
+    compression_meta, available_ids = inspect_artifacts(
+        compression_path, all_samples, config, dataset_hash, hashes, archived_source_sha256=archived_source_sha256)
+    method = compression_meta["identity"]["method"]
+    if config.prompts.reader_format == "revised_cited_facts" and method != "itercomp":
+        raise ValueError("The cited-facts reader requires IterCOMP sentence artifacts")
     samples = select_samples([s for s in all_samples if s.id in available_ids], limit, sample_ids)
     selected_ids = [s.id for s in samples]
-    identity = {"stage": "read", "method": compression_meta["identity"]["method"],
+    identity = {"stage": "read", "method": method,
                 "dataset_sha256": dataset_hash, "dataset_count": len(all_samples),
                 "selected_ids": selected_ids, "compression_file_sha256": file_hash(compression_path),
                 "compression_contract": compression_meta["identity"]["compression_contract"],
                 "reader": asdict(config.reader), "reader_prompt_sha256": hashes["reader"],
                 "reference_tokenizer": asdict(config.reference_tokenizer),
                 "reader_source_sha256": source_hash()}
+    if config.prompts.reader_format != "answer_only":
+        identity["reader_format"] = config.prompts.reader_format
     backend = reference = None
     with RunStore(output_dir, "predictions.jsonl", identity,
                   _details(config, inputs_path, hashes), resume) as store:

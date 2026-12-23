@@ -47,6 +47,7 @@ class GenerationResult:
     input_tokens: int | None
     output_tokens: int | None
     latency_seconds: float
+    finish_reason: str | None = None
 
 
 @dataclass(frozen=True)

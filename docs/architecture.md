@@ -10,7 +10,8 @@ flowchart TD
     D --> E[Frozen BGE-M3 dense and sparse representations]
     E --> F[Full-pool dual scores and inclusive percentile filter]
     F --> A[Monotonic stable-ID evidence union]
-    A --> C[Controller judges original question]
+    A -->|new evidence or original profile| C[Controller judges original question]
+    A -->|titled stop and no new IDs on follow-up| S[Persist compression artifact]
     C -->|unanswerable and fewer than 5 passes| Q[One follow-up query]
     Q --> F
     C -->|answerable or iteration limit| S[Persist compression artifact]
@@ -30,13 +31,13 @@ flowchart TD
 | `embedding.py` | Official BGE-M3 model forward and token-weight extraction; explicit synthetic encoder |
 | `relevance.py`, `filtering.py` | Dense dot product, weighted sparse inner product, direct weighted sum, linear global percentile |
 | `accumulation.py`, `stopping.py` | Stable monotonic union and answerability/five-pass termination |
-| `controller.py`, `reader.py`, `prompt_builder.py` | External prompts, strict controller JSON, separate short-answer reader |
+| `controller.py`, `reader.py`, `prompt_builder.py` | External prompts, strict controller JSON, answer-only and revised cited readers |
 | `backends/` | Lazy Transformers, compatible HTTP endpoint, and scripted mocks |
 | `pipeline.py` | Compression and reading independently of file IO |
 | `artifacts.py`, `serialization.py`, `experiment.py` | Validation, resumable persistence, lifecycle and CLI integration |
 | `telemetry.py`, `tokenization.py`, `cloud.py` | Timings, usage, optional reference tokenizer, notebook setup helpers |
 
-Every query searches all original sentence representations, including previously retained sentences. Query representations are recomputed; candidate representations are encoded once per sample. Neither novelty nor repeated queries influence stopping. There is no external retrieval, pruning, normalization of score distributions, query fusion, neighbor expansion, or extra verifier.
+Every query searches the full original sentence pool. Candidate representations are encoded once per sample. With the final profile, retrieval scores titles with sentence bodies, and the controller sees titles in the retained context. A follow-up with no new sentence IDs ends compression before another controller call. The terminal retrieval is logged separately in `stall`; `iterations` counts controller-judged passes. The final reader adds IDs to the same retained evidence and parses the concise answer separately from the cited facts. [Final takeaway](../output/final_takeaway.md)
 
 ## Staged artifacts and identity
 
@@ -46,7 +47,7 @@ The compression contract includes the method, dataset identity in the enclosing 
 
 Reader runs have their own configuration, prompt/tokenizer identity, artifact file hash, and sample subset in their resume contract. They load neither controller nor encoder. The original compression context and measured compression cost are preserved in every reader experiment. Prediction records carry the compression information plus the answer, reader usage and combined algorithm time.
 
-The CLI `both` mode finishes and closes compression before reading. A `BackendPool` also permits explicit sharing by applications that intentionally keep identical backend configurations live; separate processes in the notebook are the default for GPU memory isolation.
+The CLI `both` mode finishes and closes compression before reading. Saved-context mode uses a known archive source hash, validates the current compression settings against the archived settings, and checks record hashes and provenance before loading the reader.
 
 ## Checkpointing and coverage
 

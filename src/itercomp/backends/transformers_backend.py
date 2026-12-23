@@ -111,9 +111,17 @@ class TransformersBackend(LLMBackend):
             message = "Generation failed; no automatic precision/device fallback: " + str(exc)
             raise GenerationFailure(message, input_tokens, time.perf_counter() - start) from exc
         generated = output[0, input_tokens:]
+        # An EOS on the last allowed token is a completed response.
+        eos_ids = getattr(getattr(self.model, "generation_config", None), "eos_token_id", None)
+        if eos_ids is None:
+            eos_ids = self.tokenizer.eos_token_id
+        if not isinstance(eos_ids, (list, tuple)):
+            eos_ids = [eos_ids]
+        cut_off = len(generated) >= c.max_new_tokens and int(generated[-1]) not in eos_ids
+        finish_reason = "length" if cut_off else "stop"
         from ..schemas import GenerationResult
         return GenerationResult(self.tokenizer.decode(generated, skip_special_tokens=True), input_tokens,
-                                len(generated), time.perf_counter() - start)
+                                len(generated), time.perf_counter() - start, finish_reason)
 
     def close(self):
         self.model = None

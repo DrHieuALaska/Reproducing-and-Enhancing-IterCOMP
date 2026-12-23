@@ -62,6 +62,7 @@ class AlgorithmConfig:
     controller_retries: int = 0
     answerable_follow_up_policy: str = "normalize_unused"
     full_rankings: bool = True
+    stall_policy: str = "none"
 
 
 @dataclass
@@ -81,6 +82,7 @@ class ContextConfig:
 class PromptConfig:
     controller: str | None = None
     reader: str | None = None
+    reader_format: str = "answer_only"
 
 
 @dataclass
@@ -131,6 +133,10 @@ class Config:
             raise ValueError("Original profile supports explicit NumPy 'linear' percentiles")
         if self.itercomp.answerable_follow_up_policy not in ("strict", "normalize_unused"):
             raise ValueError("answerable_follow_up_policy must be strict or normalize_unused")
+        if self.itercomp.stall_policy not in ("none", "stop"):
+            raise ValueError("stall_policy must be none or stop")
+        if self.prompts.reader_format not in ("answer_only", "revised_cited_facts"):
+            raise ValueError("reader_format must be answer_only or revised_cited_facts")
         if self.context.order != "source" or not self.context.separator:
             raise ValueError("Use source ordering and a nonempty separator")
         if self.decomposition.strategy != "spacy_sentencizer":

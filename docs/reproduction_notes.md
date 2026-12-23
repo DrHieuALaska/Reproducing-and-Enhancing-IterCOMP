@@ -46,16 +46,7 @@ Reference implementations: [BGE-M3 model card](https://huggingface.co/BAAI/bge-m
 
 ## Profiles and GPU memory
 
-Profile names are **reader then controller**. All four retain identical BGE-M3, lambda, percentile, iteration budget and algorithm:
-
-| File | Reader | Controller |
-| --- | --- | --- |
-| `itercomp_llama_mistral.yaml` | Llama-3-8B-Instruct | Mistral-7B-Instruct-v0.3 |
-| `itercomp_qwen_mistral.yaml` | Qwen3-4B-Instruct-2507 | Mistral-7B-Instruct-v0.3 |
-| `itercomp_llama_qwen.yaml` | Llama-3-8B-Instruct | Qwen3-4B-Instruct-2507 |
-| `itercomp_qwen_qwen.yaml` | Qwen3-4B-Instruct-2507 | Qwen3-4B-Instruct-2507 |
-
-Qwen profiles are model adaptations. The [official Qwen model card](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) describes this instruction checkpoint's non-thinking interface; no model-specific reasoning enhancement or extra thinking switch is added. Transformers' own checkpoint chat templates are used, with no universal system-role assumption.
+Both tracked evaluation profiles use Llama-3-8B-Instruct and Mistral-7B-Instruct-v0.3. The original notebook pins the revisions resolved in the original evaluation. The final profile pins them in its configuration and adds title context, the no-progress stop rule, and the revised cited reader. [Final takeaway](../output/final_takeaway.md)
 
 Default target is one NVIDIA T4 with approximately 16 GB VRAM, using FP16 rather than unsupported T4 BF16. Actual capacity depends on context lengths, KV cache, framework versions and allocator state, and has not been GPU-validated. Compression loads BGE-M3 and the controller; the reader stage loads only its reader. Each stage explicitly releases model references, collects garbage, empties unused CUDA allocator memory, and records memory snapshots. Notebooks run stages as separate processes for complete process-level release. Dual-T4 placement is explicit (`embedding.device=cuda:1`, `controller.device=cuda:0`); memory is not pooled.
 

@@ -11,6 +11,7 @@ from .filtering import percentile_filter
 from .prompt_builder import render_paragraphs, render_segments
 from .reader import Reader
 from .relevance import score_evidence
+from .schemas import EvidenceSegment
 from .stopping import stop_reason
 from .telemetry import measured, sum_known
 
@@ -74,6 +75,14 @@ class CompressionPipeline:
                         threshold, retrieved = percentile_filter(ranked, c.itercomp.percentile, c.itercomp.percentile_method)
                         previous = set(accumulator.ids())
                         accumulated = accumulator.update(retrieved)
+                    new_evidence = [sid for sid in accumulated if sid not in previous]
+                    key = " ".join(re.findall(r"\w+", current_query.casefold()))
+                    if c.itercomp.stall_policy == "stop" and iteration > 1 and not new_evidence:
+                        result["stall"] = {"detected_at_iteration": iteration, "query": current_query,
+                                           "repeated_query": key in seen_queries,
+                                           "retrieved_evidence_ids": retrieved, "threshold": threshold, **step_times}
+                        result["stop_reason"] = "no_progress"
+                        break
                     context = render_segments(accumulator.segments(), c.context)
                     result["selected_evidence_ids"] = accumulated
                     result["compressed_context"] = context
@@ -89,12 +98,11 @@ class CompressionPipeline:
                     with measured(step_times, "controller_wall_seconds", c.controller.device):
                         judgment = self.controller.judge(sample.question, context)
                     calls = self.controller.ledger.calls[before:]
-                    key = " ".join(re.findall(r"\w+", current_query.casefold()))
                     step = {"iteration": iteration, "query": current_query,
                             "retrieved_evidence_ids": retrieved, "accumulated_evidence_ids": accumulated,
-                            "new_evidence_ids": [sid for sid in accumulated if sid not in previous],
+                            "new_evidence_ids": new_evidence,
                             "removed_evidence_ids": [], "repeated_query": key in seen_queries,
-                            "no_new_evidence": not bool(set(accumulated) - previous),
+                            "no_new_evidence": not new_evidence,
                             "controller_context": context, "answerable": judgment.answerable,
                             "follow_up_question": judgment.follow_up_question,
                             "controller_format_warnings": list(judgment.format_warnings),
@@ -167,8 +175,17 @@ class ReaderPipeline:
                     record["reference_raw_context_tokens"] = self.reference_tokenizer.count_text(artifact["raw_context"])
                     record["reference_compressed_context_tokens"] = self.reference_tokenizer.count_text(artifact["compressed_context"])
             if not artifact.get("error"):
-                answer, answerable, raw = self.reader.answer(artifact["question"], artifact["compressed_context"])
-                record.update(predicted_answer=answer, predicted_answerable=answerable, reader_raw_response=raw)
+                if self.config.prompts.reader_format == "revised_cited_facts":
+                    selected_ids = artifact["selected_evidence_ids"]
+                    catalog = {segment["id"]: segment for segment in artifact["segment_catalog"]}
+                    segments = [EvidenceSegment(**catalog[sid]) for sid in selected_ids]
+                    context = render_segments(segments, self.config.context, include_ids=True)
+                    record["reader_context_tokens"] = self.reader.backend.count_text(context)
+                    record.update(self.reader.cited_answer(artifact["question"], context, selected_ids,
+                                                           max_new_tokens=self.config.reader.max_new_tokens))
+                else:
+                    answer, answerable, raw = self.reader.answer(artifact["question"], artifact["compressed_context"])
+                    record.update(predicted_answer=answer, predicted_answerable=answerable, reader_raw_response=raw)
         except Exception as exc:
             record["error"] = {"type": type(exc).__name__, "message": str(exc), "stage": "read"}
             record["stop_reason"] = "error"

@@ -1,0 +1,12 @@
+# Final compression settings with the original answer-only reader as a control.
+extends: itercomp_stall_stop.yaml
+profile: IterCOMP + stop with paragraph titles
+embedding:
+  include_titles: true
+  revision: 5617a9f61b028005a4858fdac845db406aefb181
+controller:
+  revision: c170c708c41dac9275d15a8fff4eca08d52bab71
+reader:
+  revision: 8afb486c1db24fe5011ec46dfbe5b5dccdb575c2
+context:
+  include_titles: true
