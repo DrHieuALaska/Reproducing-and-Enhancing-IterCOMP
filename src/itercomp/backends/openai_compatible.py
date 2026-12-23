@@ -44,7 +44,8 @@ class OpenAICompatibleBackend(LLMBackend):
         try:
             with urlopen(request, timeout=c.timeout) as response:
                 result = json.load(response)
-            text = result["choices"][0]["message"]["content"]
+            choice = result["choices"][0]
+            text = choice["message"]["content"]
             if not isinstance(text, str):
                 raise ValueError("Provider response content is not text")
             usage = result.get("usage") or {}
@@ -52,7 +53,8 @@ class OpenAICompatibleBackend(LLMBackend):
             for value in (input_tokens, output_tokens):
                 if value is not None and (isinstance(value, bool) or not isinstance(value, int) or value < 0):
                     raise ValueError("Invalid provider token usage")
-            return GenerationResult(text, input_tokens, output_tokens, time.perf_counter() - start)
+            return GenerationResult(text, input_tokens, output_tokens, time.perf_counter() - start,
+                                    choice.get("finish_reason"))
         except Exception as exc:
             # Do not echo headers, credentials, or arbitrary response bodies into logs.
             detail = f"HTTP {exc.code}" if isinstance(exc, HTTPError) else type(exc).__name__

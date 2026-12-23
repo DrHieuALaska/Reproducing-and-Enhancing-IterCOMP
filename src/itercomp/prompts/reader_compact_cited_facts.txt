@@ -1,0 +1,9 @@
+Use only the supplied sentences and titles. Write one short fact per necessary link, ending each fact with its supporting sentence IDs in brackets. Skip introductions, repeated facts, and recaps.
+
+When the facts establish the answer, finish with ANSWER: <short answer>. Preserve the exact entity, date, or specific term supported by the evidence.
+If a necessary relation is missing, write MISSING: <relation> and finish with ANSWER: INSUFFICIENT_INFORMATION.
+
+Information:
+$context
+
+Question: $question

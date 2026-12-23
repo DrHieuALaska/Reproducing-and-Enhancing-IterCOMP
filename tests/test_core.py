@@ -162,6 +162,65 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(row["iterations"], 1)
         self.assertEqual(row["stop_reason"], "answerable")
 
+    def test_cited_bridge_follow_up_rewrites_only_when_a_pass_remains(self):
+        c = config()
+        profile = load_config(ROOT / "configs/itercomp_stall_stop_with_titles_bridge_followup.yaml")
+        c.itercomp, c.context, c.prompts = profile.itercomp, profile.context, profile.prompts
+        ordinary = "Where was Alice born?"
+        rewritten = "In what city was Alice born?"
+        c.embedding.mock_representations[rewritten] = c.embedding.mock_representations[ordinary]
+        unanswerable = json.dumps({"answer": "unanswerable", "follow_up_question": ordinary})
+        answerable = '{"answer":"answerable","follow_up_question":null}'
+        bridge = json.dumps({"source_sentence_ids": ["p3_s0"], "follow_up_question": rewritten})
+
+        for reply, expected_query, outcome in (
+            (bridge, rewritten, "accepted"),
+            (bridge.replace("p3_s0", "p7_s0"), ordinary, "invalid_response"),
+            ("null", ordinary, "declined"),
+        ):
+            with self.subTest(outcome=outcome):
+                pipeline, _, backend = compression(c, [unanswerable, reply, answerable])
+                row = pipeline.compress(sample())
+                self.assertIsNone(row["error"])
+                first, second = row["iteration_trace"]
+                self.assertEqual(first["query"], sample().question)
+                self.assertEqual(first["baseline_follow_up_question"], ordinary)
+                self.assertEqual(first["bridge_follow_up"]["outcome"], outcome)
+                self.assertEqual(second["query"], expected_query)
+                self.assertEqual(row["controller_llm_calls"], 3)
+                self.assertIn("[p3_s0] Book X: The author", backend.messages[1][0]["content"])
+                self.assertNotIn("p7_s0", backend.messages[1][0]["content"])
+                self.assertNotIn("[p3_s0]", row["compressed_context"])
+
+        c.itercomp.max_iterations = 1
+        pipeline, _, _ = compression(c, [unanswerable])
+        row = pipeline.compress(sample())
+        self.assertIsNone(row["error"])
+        self.assertEqual((row["stop_reason"], row["controller_llm_calls"]), ("max_iterations", 1))
+
+    def test_ircot_searches_with_first_reasoning_sentence_and_stops_on_stall(self):
+        profile = load_config(ROOT / "configs/itercomp_stall_stop_with_titles_ircot.yaml")
+        c = config()
+        c.itercomp, c.context, c.prompts = profile.itercomp, profile.context, profile.prompts
+        self.assertEqual((c.itercomp.percentile, c.itercomp.max_iterations), (90, 5))
+        self.assertFalse(c.itercomp.bridge_memory)
+        sentence = "Alice wrote the book."
+        c.embedding.mock_representations[sentence] = c.embedding.mock_representations["Where was Alice born?"]
+        reply = json.dumps({"answer": "unanswerable", "reasoning_sentence": sentence + " This is a second sentence."})
+        pipeline, _, backend = compression(c, responses=[reply, reply])
+
+        row = pipeline.compress(sample())
+
+        self.assertIsNone(row["error"])
+        self.assertEqual(row["stop_reason"], "no_progress")
+        first, second = row["iteration_trace"]
+        self.assertEqual(first["query"], sample().question)
+        self.assertEqual(second["query"], sentence)
+        self.assertEqual(second["controller_format_warnings"], ["used_first_reasoning_sentence"])
+        self.assertEqual(row["stall"]["detected_at_iteration"], 3)
+        self.assertIn("reasoning_sentence", backend.messages[0][0]["content"])
+        self.assertNotIn("Known bridges", backend.messages[0][0]["content"])
+
     def test_paragraph_stop_retrieves_whole_bodies_and_stops_on_no_new_paragraph(self):
         paragraph_profile = load_config(ROOT / "configs/itercomp_stall_stop_paragraph.yaml")
         c = replace(config(), decomposition=paragraph_profile.decomposition, itercomp=paragraph_profile.itercomp)

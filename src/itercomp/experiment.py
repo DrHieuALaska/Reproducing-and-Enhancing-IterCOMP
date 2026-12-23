@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from .artifacts import compression_contract, seal_artifact, inspect_artifacts, source_hash
 from .backends import create_backend
-from .config import canonical_hash
+from .config import EVIDENCE_TO_ANSWER_VERIFIER, canonical_hash
 from .dataset import load_inputs, read_jsonl, select_samples
 from .embedding import create_encoder
 from .pipeline import CompressionPipeline, ReaderPipeline
@@ -98,13 +98,39 @@ def run_compression(config, inputs_path, output_dir, method="itercomp", gold_pat
     return Path(output_dir) / "compression_results.jsonl"
 
 
-def run_reader(config, inputs_path, compression_path, output_dir, limit=None, sample_ids=None, resume=False):
+def _load_reader_drafts(path, compression_sha, selected_ids):
+    path = Path(path)
+    meta = json.loads((path.parent / "run_metadata.json").read_text(encoding="utf-8"))
+    identity = meta["identity"]
+    digest = file_hash(path)
+    if (identity["stage"] != "read" or not meta.get("selected_subset_complete")
+            or identity["compression_file_sha256"] != compression_sha or digest != meta["output_sha256"]):
+        raise ValueError("Expected complete saved draft predictions from the same compression artifact")
+    drafts = {}
+    for row in read_jsonl(path):
+        if row["id"] in drafts or not isinstance(row["predicted_answer"], str):
+            raise ValueError("Invalid or duplicate saved draft answer")
+        drafts[row["id"]] = row["predicted_answer"]
+    if list(drafts) != identity["selected_ids"] or not set(selected_ids) <= drafts.keys():
+        raise ValueError("Saved drafts must match the archived reader manifest and cover the selected IDs")
+    return drafts, digest
+
+
+def run_reader(config, inputs_path, compression_path, output_dir, limit=None, sample_ids=None, resume=False,
+               *, archived_source_sha256=None, draft_predictions=None):
     config.validate()
+    if (config.prompts.reader_format == EVIDENCE_TO_ANSWER_VERIFIER) != (draft_predictions is not None):
+        raise ValueError("Draft predictions are required for the verifier and only used by that profile")
     all_samples = load_inputs(inputs_path)
     prompts = load_prompts(config)
     hashes = prompt_hashes(prompts)
     dataset_hash = file_hash(inputs_path)
-    compression_meta, available_ids = inspect_artifacts(compression_path, all_samples, config, dataset_hash, hashes)
+    compression_meta, available_ids = inspect_artifacts(
+        compression_path, all_samples, config, dataset_hash, hashes, archived_source_sha256=archived_source_sha256)
+    if config.prompts.reader_format != "answer_only" and (
+        compression_meta["identity"]["method"] != "itercomp" or config.decomposition.strategy != "spacy_sentencizer"
+    ):
+        raise ValueError("The cited-facts reader requires IterCOMP sentence artifacts")
     samples = select_samples([s for s in all_samples if s.id in available_ids], limit, sample_ids)
     selected_ids = [s.id for s in samples]
     identity = {"stage": "read", "method": compression_meta["identity"]["method"],
@@ -114,6 +140,12 @@ def run_reader(config, inputs_path, compression_path, output_dir, limit=None, sa
                 "reader": asdict(config.reader), "reader_prompt_sha256": hashes["reader"],
                 "reference_tokenizer": asdict(config.reference_tokenizer),
                 "reader_source_sha256": source_hash()}
+    if config.prompts.reader_format != "answer_only":
+        identity["reader_format"] = config.prompts.reader_format
+    drafts = None
+    if draft_predictions is not None:
+        drafts, identity["draft_predictions_sha256"] = _load_reader_drafts(
+            draft_predictions, identity["compression_file_sha256"], selected_ids)
     backend = reference = None
     with RunStore(output_dir, "predictions.jsonl", identity,
                   _details(config, inputs_path, hashes), resume) as store:
@@ -140,7 +172,7 @@ def run_reader(config, inputs_path, compression_path, output_dir, limit=None, sa
             for artifact in read_jsonl(compression_path):
                 if artifact["id"] not in pending:
                     continue
-                row = pipeline.read(artifact)
+                row = pipeline.read(artifact, draft_answer=drafts[artifact["id"]] if drafts is not None else None)
                 row["reader_config_sha256"] = canonical_hash(asdict(config.reader))
                 row["reader_tokenizer"] = {"model_id": config.reader.tokenizer_id or config.reader.model_id,
                                            "revision": config.reader.tokenizer_revision or config.reader.revision,

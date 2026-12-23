@@ -1,0 +1,7 @@
+extends: itercomp_stall_stop_with_titles.yaml
+profile: IterCOMP + stop with paragraph titles and cited-facts reader
+reader:
+  # Allow room for short cited facts and the final answer on four-hop questions.
+  max_new_tokens: 192
+prompts:
+  reader_format: cited_facts

@@ -71,7 +71,7 @@ def validate_artifact_row(row, sample, config, dataset_sha256, contract):
             raise ValueError("Baseline artifact context mismatch")
 
 
-def inspect_artifacts(path, samples, config, dataset_sha256, hashes):
+def inspect_artifacts(path, samples, config, dataset_sha256, hashes, *, archived_source_sha256=None):
     path = Path(path)
     meta_path = path.parent / "run_metadata.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -79,8 +79,18 @@ def inspect_artifacts(path, samples, config, dataset_sha256, hashes):
     if identity["stage"] != "compress" or identity["dataset_sha256"] != dataset_sha256:
         raise ValueError("Expected compression metadata for the same input dataset")
     method = identity["method"]
-    contract = compression_contract(config, method, hashes)
-    if identity["compression_contract"] != contract:
+    expected_contract = compression_contract(config, method, hashes)
+    contract = identity["compression_contract"]
+    if archived_source_sha256 is not None:
+        if contract["algorithm_source_sha256"] != archived_source_sha256:
+            raise ValueError("Compression artifact source does not match the requested archive revision")
+        expected_contract["algorithm_source_sha256"] = archived_source_sha256
+        # Older stop artifacts predate the opt-in bridge memory setting.
+        archived_algorithm = contract["settings"].get("itercomp", {})
+        algorithm = expected_contract["settings"].get("itercomp", {})
+        if "bridge_memory" not in archived_algorithm and algorithm.get("bridge_memory") is False:
+            del algorithm["bridge_memory"]
+    if contract != expected_contract:
         raise ValueError("Compression settings changed (encoder/controller/prompt/decomposition/scoring/filtering/format/source). Recompress or select the matching config")
     if meta["status"] in ("running", "interrupted") or not meta.get("selected_subset_complete"):
         raise ValueError("Finish or resume compression before reading its artifacts")

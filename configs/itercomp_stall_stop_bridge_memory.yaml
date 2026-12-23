@@ -1,0 +1,4 @@
+extends: itercomp_stall_stop_with_titles.yaml
+profile: IterCOMP + stop with paragraph titles and controller bridge memory
+itercomp:
+  bridge_memory: true

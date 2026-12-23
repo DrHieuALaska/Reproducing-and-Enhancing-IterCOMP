@@ -19,7 +19,7 @@ from benchmark import answer_scores
 from itercomp.accumulation import EvidenceAccumulator
 from itercomp.artifacts import source_hash
 from itercomp.backends import create_backend
-from itercomp.config import canonical_hash, load_config
+from itercomp.config import canonical_hash, config_from_dict, load_config
 from itercomp.controller import _load_controller_json
 from itercomp.dataset import load_inputs, read_jsonl
 from itercomp.embedding import create_encoder
@@ -132,7 +132,7 @@ def freeze_cases(archive_path, out):
     expected_config = asdict(config)
     # The calibration notebook gave both arms the historical profile name.
     expected_config["profile"] = exported_config["profile"]
-    if expected_config != exported_config:
+    if expected_config != asdict(config_from_dict(exported_config)):
         raise ValueError("The archive configuration differs from the selected project baseline")
     rows = [json.loads(line) for line in raw.splitlines() if line.strip()]
     ids = {r["id"] for r in rows}

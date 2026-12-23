@@ -1,0 +1,4 @@
+extends: itercomp_stall_stop_with_titles_cited_reader.yaml
+profile: IterCOMP + stop with paragraph titles and compact cited-facts reader
+prompts:
+  reader_format: compact_cited_facts

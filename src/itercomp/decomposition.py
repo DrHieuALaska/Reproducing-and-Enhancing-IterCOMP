@@ -25,6 +25,10 @@ class SentenceDecomposer:
             self.nlp = spacy.blank(self.config.language)
             self.nlp.add_pipe("sentencizer")
 
+    def first_sentence(self, text):
+        self.prepare()
+        return next(span.text.strip() for span in self.nlp(text).sents if span.text.strip())
+
     def decompose(self, paragraphs):
         self.prepare()
         result = []

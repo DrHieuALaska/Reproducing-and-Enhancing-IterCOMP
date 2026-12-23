@@ -1,0 +1,4 @@
+extends: itercomp_stall_stop_with_titles.yaml
+profile: IterCOMP + stop with paragraph titles and IRCoT reasoning-sentence queries
+prompts:
+  controller_query_format: reasoning_sentence

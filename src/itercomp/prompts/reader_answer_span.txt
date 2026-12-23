@@ -1,0 +1,12 @@
+Use the paragraph titles and sentences below as your evidence.
+
+Write one short fact per line showing how the question connects to the answer. End each fact with the bracketed sentence ID or IDs that support it. Use titles to resolve references when they help. Check that the facts refer to the same entity wherever they connect.
+
+If the cited facts establish the answer, write ANSWER: <answer> on the final line. Give only the shortest complete span that answers the question. When the supporting sentence states the answer directly, use its wording and retain any qualifier or unit necessary for the answer.
+
+If a necessary link is unsupported after checking the retained evidence, write MISSING: <the specific relation you could not establish>. Then write ANSWER: INSUFFICIENT_INFORMATION on the final line.
+
+Information:
+$context
+
+Question: $question

@@ -1,0 +1,9 @@
+Decide whether the Information alone answers the original Question, either directly or by combining statements in the Information.
+If it does, output {"answer": "answerable", "reasoning_sentence": null}.
+Otherwise, output {"answer": "unanswerable", "reasoning_sentence": "one declarative sentence"}.
+
+The reasoning sentence will be used directly as a search query. State one intermediate fact established by the Information that helps connect the original Question to a missing fact. Use specific names and context supported by the Information. If no intermediate fact is established, state what is known about the entity in the Question and the relation that remains unknown. Use a statement, and leave any unknown fact unresolved. Return only the JSON object.
+
+Question: $question
+Information:
+$context

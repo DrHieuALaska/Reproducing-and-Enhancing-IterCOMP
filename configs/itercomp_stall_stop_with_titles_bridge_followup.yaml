@@ -1,0 +1,4 @@
+extends: itercomp_stall_stop_with_titles.yaml
+profile: IterCOMP + stop with paragraph titles and cited bridge follow-up
+prompts:
+  controller_query_format: cited_bridge_follow_up

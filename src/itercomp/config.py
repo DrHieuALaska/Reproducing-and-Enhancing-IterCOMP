@@ -15,6 +15,7 @@ STALL_POLICIES = ("none", "stop", "explore", "explore_once", "verified",
 STALL_VERIFIER_TOP_K = 5
 FOLLOWUP_SELECTION_MIN_HITS = 3
 FOLLOWUP_KEEP_LIMIT = 2
+CITED_BRIDGE_FOLLOW_UP = "cited_bridge_follow_up"
 
 
 @dataclass
@@ -73,8 +74,8 @@ class AlgorithmConfig:
     answerable_follow_up_policy: str = "normalize_unused"
     full_rankings: bool = True
     # Stall-aware extension. "none" is the original algorithm. "stop" ends the
-    # loop when a follow-up pass adds no new evidence: the controller would get
-    # the identical prompt again, so the call is skipped (stop_reason no_progress).
+    # loop when a follow-up pass adds no new evidence and skips the next
+    # controller call (stop_reason no_progress).
     # "explore" instead adds the explore_top_m best-ranked sentences for the
     # current query that are not selected yet, then asks the controller.
     # "explore_once" does this on the first stall only. "one_retry" instead
@@ -84,6 +85,7 @@ class AlgorithmConfig:
     # "followup_top2" and "followup_verified" narrow busy follow-up passes and stop on stalls.
     stall_policy: str = "none"
     explore_top_m: int = 2
+    bridge_memory: bool = False
 
 
 @dataclass
@@ -102,7 +104,19 @@ class ContextConfig:
 @dataclass
 class PromptConfig:
     controller: str | None = None
+    controller_query_format: str = "follow_up_question"
     reader: str | None = None
+    reader_format: str = "answer_only"
+
+
+EVIDENCE_TO_ANSWER_VERIFIER = "evidence_to_answer_verifier"
+READER_PROMPT_FILES = {
+    EVIDENCE_TO_ANSWER_VERIFIER: "reader_evidence_to_answer_verifier.txt",
+    "answer_only": "reader.txt",
+    "cited_facts": "reader_cited_facts.txt",
+    "revised_cited_facts": "reader_cited_facts.txt",
+    "compact_cited_facts": "reader_compact_cited_facts.txt",
+}
 
 
 @dataclass
@@ -127,6 +141,16 @@ class Config:
     profile: str = "paper-oriented; checkpoint variants are assumptions"
 
     def validate(self):
+        if self.prompts.controller_query_format not in ("follow_up_question", "reasoning_sentence", CITED_BRIDGE_FOLLOW_UP):
+            raise ValueError("Unknown controller query format")
+        if self.prompts.controller_query_format == "reasoning_sentence" and self.itercomp.bridge_memory:
+            raise ValueError("Reasoning-sentence queries cannot be combined with bridge memory")
+        if self.prompts.controller_query_format == CITED_BRIDGE_FOLLOW_UP and (
+                self.itercomp.bridge_memory or self.decomposition.strategy != "spacy_sentencizer"):
+            raise ValueError("Cited bridge follow-up requires sentence retrieval without bridge memory")
+        if self.prompts.reader_format not in READER_PROMPT_FILES:
+            raise ValueError(f"prompts.reader_format must be one of {', '.join(READER_PROMPT_FILES)}")
+
         def positive_int(value, label):
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError(f"{label} must be a positive integer")
@@ -142,7 +166,8 @@ class Config:
         for value, label in ((self.embedding.normalize_embeddings, "normalize_embeddings"),
                              (self.embedding.include_titles, "embedding include_titles"),
                              (self.context.include_titles, "context include_titles"),
-                             (self.itercomp.full_rankings, "full_rankings")):
+                             (self.itercomp.full_rankings, "full_rankings"),
+                             (self.itercomp.bridge_memory, "bridge_memory")):
             if not isinstance(value, bool):
                 raise ValueError(f"{label} must be a boolean")
         for value, low, high, label in ((self.itercomp.semantic_weight, 0, 1, "semantic_weight"),
@@ -241,6 +266,10 @@ def compression_settings(config, method, prompt_hashes):
         "seed", "embedding", "controller", "itercomp", "decomposition", "context")
     settings = {"method": method, **{k: data[k] for k in names},
                 "controller_prompt_sha256": prompt_hashes["controller"] if method == "itercomp" else None}
+    if method == "itercomp" and config.prompts.controller_query_format != "follow_up_question":
+        settings["controller_query_format"] = config.prompts.controller_query_format
+    if method == "itercomp" and config.prompts.controller_query_format == CITED_BRIDGE_FOLLOW_UP:
+        settings["bridge_follow_up_prompt_sha256"] = prompt_hashes["controller_bridge_followup"]
     if method == "itercomp" and config.itercomp.stall_policy in VERIFICATION_STALL_POLICIES:
         settings["verification_prompt_sha256"] = prompt_hashes["controller_verify"]
         settings["verification_shortlist_size"] = STALL_VERIFIER_TOP_K

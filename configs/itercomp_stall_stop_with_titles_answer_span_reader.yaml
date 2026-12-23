@@ -1,0 +1,4 @@
+extends: itercomp_stall_stop_with_titles_revised_cited_reader.yaml
+profile: IterCOMP + stop with paragraph titles and shortest complete answer span
+prompts:
+  reader: src/itercomp/prompts/reader_answer_span.txt

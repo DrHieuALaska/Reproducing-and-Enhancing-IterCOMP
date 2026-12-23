@@ -12,10 +12,13 @@ from unittest.mock import patch
 
 from benchmark import write_jsonl, read_jsonl, evaluate
 from diagnostics import diagnose
-from itercomp.artifacts import inspect_artifacts
+from itercomp.artifacts import compression_contract, inspect_artifacts
+from itercomp.backends.mock import MockBackend
 from itercomp.config import canonical_hash
 from itercomp.experiment import run_compression, run_reader, merge_runs
 from itercomp.prompt_builder import load_prompts, prompt_hashes
+from itercomp.reader import Reader
+from itercomp.schemas import GenerationResult
 from itercomp.serialization import RunStore, recover_jsonl, file_hash
 from tests.test_core import config, ROOT
 
@@ -113,6 +116,99 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(a["compression_seconds"], b["compression_seconds"])
         self.assertEqual(file_hash(artifact), original_hash)
         self.assertEqual(b["predicted_answer"], "London")
+
+    def test_cited_reader_reuses_archived_sentence_provenance(self):
+        self.c.context.include_titles = True
+        old_source = "a" * 64
+
+        def old_contract(*args):
+            contract = compression_contract(*args)
+            contract["algorithm_source_sha256"] = old_source
+            del contract["settings"]["itercomp"]["bridge_memory"]
+            return contract
+
+        with patch("itercomp.experiment.compression_contract", side_effect=old_contract):
+            artifact = self.compress()
+        saved = next(read_jsonl(artifact))
+        sid = saved["selected_evidence_ids"][0]
+        self.c.prompts.reader_format = "cited_facts"
+        with self.assertRaisesRegex(ValueError, "Compression settings changed"):
+            self.read(artifact)
+        cases = (
+            (f"Paris is supported [{sid}] [p999_s0]\nANSWER: Paris", "Paris", False, "parsed"),
+            ("MISSING: birthplace\nANSWER: INSUFFICIENT_INFORMATION", "", True, "parsed"),
+            (f"Only a fact [{sid}]", "", False, "invalid_answer_line"),
+        )
+        for index, (response, answer, abstained, status) in enumerate(cases):
+            backend = MockBackend([response])
+            with (self.subTest(response=response),
+                  patch("itercomp.experiment.create_backend", return_value=backend),
+                  patch("itercomp.experiment.create_encoder", side_effect=AssertionError("reader loaded encoder"))):
+                predictions = run_reader(self.c, self.inputs, artifact, self.root / f"cited_{index}",
+                                         archived_source_sha256=old_source)
+                row = next(read_jsonl(predictions))
+                self.assertEqual(row["predicted_answer"], answer)
+                self.assertEqual(row["reader_abstained"], abstained)
+                self.assertEqual(row["reader_parse_status"], status)
+                self.assertEqual(row["reader_raw_response"], response)
+                self.assertEqual(row["compressed_context"], saved["compressed_context"])
+                self.assertEqual(row["reader_unknown_citation_ids"], ["p999_s0"] if answer else [])
+                self.assertEqual(row["reader_missing_links"], ["birthplace"] if abstained else [])
+                retained = saved["compressed_context"].splitlines()
+                for sentence_id, line in zip(saved["selected_evidence_ids"], retained):
+                    self.assertIn(f"[{sentence_id}] {line}", backend.messages[0][0]["content"])
+
+    def test_compact_cited_reader_output(self):
+        reader = Reader(MockBackend([]), "$context\n$question")
+        grounded = ("Here are the facts connecting to the answer:\n"
+                    "### Evidence\n1. A lives in Paris. [p0_s1, p2_s3] [p9_s1]\n"
+                    "**ANSWER:** Paris\nNote: extra text")
+        abstention = "MISSING: birthplace\nANSWER: INSUFFICIENT_INFORMATION"
+        for raw, tokens, finish, status, answer, abstained in (
+            (grounded, 192, "stop", "parsed", "Paris", False),
+            (grounded, 192, "length", "truncated", "", False),
+            (abstention, 192, None, "truncated", "", False),
+            (abstention, 20, "stop", "parsed", "", True),
+            ("ANSWER: Paris\nANSWER: Lyon", 20, "stop", "invalid_answer_line", "", False),
+            ("A lives in Paris. [p0_s1]", 12, "stop", "invalid_answer_line", "", False),
+        ):
+            with (self.subTest(raw=raw, finish=finish, tokens=tokens),
+                  patch.object(reader.backend, "generate", return_value=GenerationResult(raw, 10, tokens, .1, finish))):
+                record = reader.cited_answer("Where?", "Context", ["p0_s1", "p2_s3"], max_new_tokens=192)
+                self.assertEqual(record["predicted_answer"], answer)
+                self.assertEqual(record["reader_abstained"], abstained)
+                self.assertEqual(record["reader_parse_status"], status)
+                self.assertEqual(record["reader_output_truncated"], status == "truncated")
+                self.assertEqual(record["reader_raw_response"], raw)
+                if raw == grounded:
+                    self.assertEqual(len(record["reader_cited_facts"]), 1)
+                    self.assertEqual(record["reader_cited_sentence_ids"], ["p0_s1", "p2_s3", "p9_s1"])
+                    self.assertEqual(record["reader_unknown_citation_ids"], ["p9_s1"])
+
+    def test_revised_cited_reader_recovers_only_explicit_complete_answers(self):
+        reader = Reader(MockBackend([]), "$context\n$question")
+        for raw, finish, answer, abstained, status in (
+            ("1. Fact [p0_s0, p0_s1]\n* The answer is: Paris", "stop", "Paris", False, "parsed"),
+            ("Since the link is unsupported, the answer is: ANSWER: INSUFFICIENT_INFORMATION",
+             "stop", "", True, "parsed"),
+            ("ANSWER: Paris\nNote: unfinished", "length", "Paris", False, "parsed"),
+            ("ANSWER: Par", "length", "", False, "truncated"),
+            ("ANSWER: Paris\nANSWER: L", "length", "", False, "truncated"),
+            ("ANSWER: MISSING\nThe specific relation is cut off", "length", "", False, "truncated"),
+            ("ANSWER: INSUFFICIENT_INFORMATION.", "stop", "", True, "parsed"),
+            ("ANSWER: INSUFFICIENT_INFORMATION\nANSWER: Paris", "stop", "", False, "invalid_answer_line"),
+            ("MISSING: birth date", "stop", "", False, "invalid_answer_line"),
+        ):
+            with (self.subTest(raw=raw, finish=finish),
+                  patch.object(reader.backend, "generate", return_value=GenerationResult(raw, 10, 12, .1, finish))):
+                record = reader.cited_answer("Where?", "Context", ["p0_s0", "p0_s1"],
+                                             max_new_tokens=384, revised=True)
+                self.assertEqual(record["predicted_answer"], answer)
+                self.assertEqual(record["reader_abstained"], abstained)
+                self.assertEqual(record["reader_parse_status"], status)
+                self.assertEqual(record["reader_output_truncated"], finish == "length")
+                if "p0_s0" in raw:
+                    self.assertEqual(record["reader_cited_sentence_ids"], ["p0_s0", "p0_s1"])
 
     def test_reuse_rejects_compression_setting_changes_before_loading(self):
         artifact = self.compress()

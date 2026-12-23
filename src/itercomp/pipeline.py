@@ -7,7 +7,8 @@ import traceback
 from .accumulation import EvidenceAccumulator
 from .backends.base import GenerationFailure
 from .config import (
-    FOLLOWUP_KEEP_LIMIT, FOLLOWUP_SELECTION_MIN_HITS, FOLLOWUP_SELECTION_POLICIES,
+    CITED_BRIDGE_FOLLOW_UP, EVIDENCE_TO_ANSWER_VERIFIER, FOLLOWUP_KEEP_LIMIT, FOLLOWUP_SELECTION_MIN_HITS,
+    FOLLOWUP_SELECTION_POLICIES,
     REWRITE_STALL_POLICIES, STALL_VERIFIER_TOP_K, VERIFICATION_STALL_POLICIES,
 )
 from .controller import Controller
@@ -16,12 +17,35 @@ from .filtering import percentile_filter, top_unselected
 from .prompt_builder import render_paragraphs, render_segments
 from .reader import Reader
 from .relevance import score_evidence
+from .schemas import EvidenceSegment
 from .stopping import NO_PROGRESS, stalled, stop_reason
 from .telemetry import measured, sum_known
 
 
 def query_key(query):
     return " ".join(re.findall(r"\w+", query.casefold()))
+
+
+def remember_bridge(bridges, entity, retained_segments, context_config):
+    if entity is None:
+        return {"outcome": "no_proposal"}
+    if any(entry["entity"].casefold() == entity.casefold() for entry in bridges):
+        return {"outcome": "already_known", "entity": entity}
+
+    name = re.compile(r"(?<!\w)" + re.escape(entity) + r"(?!\w)", flags=re.IGNORECASE)
+    matches = []
+    for segment in retained_segments:
+        fact = render_segments([segment], context_config)
+        if name.search(fact):
+            matches.append({"entity": entity, "fact": fact, "source_sentence_id": segment.id})
+    if not matches:
+        return {"outcome": "no_matching_sentence", "entity": entity}
+    if len(matches) > 1:
+        return {"outcome": "ambiguous_source", "entity": entity,
+                "candidate_sentence_ids": [match["source_sentence_id"] for match in matches]}
+    bridge = matches[0]
+    bridges.append(bridge)
+    return {"outcome": "added", **bridge}
 
 
 class CompressionPipeline:
@@ -34,9 +58,17 @@ class CompressionPipeline:
         self.rewrite_prompt = prompts["controller_rewrite"] if policy in REWRITE_STALL_POLICIES else None
         self.verify_prompt = prompts["controller_verify"] if policy in VERIFICATION_STALL_POLICIES else None
         self.followup_verify_prompt = prompts["controller_verify_followup"] if policy == "followup_verified" else None
+        self.bridge_follow_up_prompt = (prompts["controller_bridge_followup"]
+                                        if config.prompts.controller_query_format == CITED_BRIDGE_FOLLOW_UP else None)
+        first_query_sentence = None
+        if config.prompts.controller_query_format == "reasoning_sentence":
+            sentencizer = (self.decomposer if isinstance(self.decomposer, SentenceDecomposer)
+                           else SentenceDecomposer(config.decomposition))
+            first_query_sentence = sentencizer.first_sentence
         self.controller = Controller(
             controller_backend, prompts["controller"], config.itercomp.controller_retries,
-            config.itercomp.answerable_follow_up_policy) if controller_backend else None
+            config.itercomp.answerable_follow_up_policy,
+            first_query_sentence=first_query_sentence) if controller_backend else None
 
     def _retrieve(self, query, iteration, segments, representations, timings):
         c = self.config
@@ -126,6 +158,7 @@ class CompressionPipeline:
                 accumulator = EvidenceAccumulator(segments)
                 current_query = sample.question
                 seen_queries = set()
+                known_bridges = []
                 policy = c.itercomp.stall_policy
                 for iteration in range(1, c.itercomp.max_iterations + 1):
                     step_times = {}
@@ -211,7 +244,11 @@ class CompressionPipeline:
                             result["stall"] = stall
                             result["stop_reason"] = NO_PROGRESS
                             break
-                    context = render_segments(accumulator.segments(), c.context)
+                    retained_segments = accumulator.segments()
+                    context = render_segments(retained_segments, c.context)
+                    bridges_at_decision = known_bridges.copy() if c.itercomp.bridge_memory else None
+                    controller_context = (render_segments(retained_segments, c.context, include_ids=True)
+                                          if c.itercomp.bridge_memory else context)
                     result["selected_evidence_ids"] = accumulated
                     result["compressed_context"] = context
                     result["predicted_support_idxs"] = sorted({s.paragraph_idx for s in accumulator.segments()})
@@ -220,11 +257,22 @@ class CompressionPipeline:
                     pending_step = {"iteration": iteration, "query": current_query,
                                     "retrieved_evidence_ids": retrieved,
                                     "accumulated_evidence_ids": accumulated,
-                                    "controller_context": context, "threshold": threshold,
+                                    "controller_context": controller_context, "threshold": threshold,
                                     "ranked_evidence": [asdict(s) for s in ranked] if c.itercomp.full_rankings else None}
+                    if bridges_at_decision is not None:
+                        pending_step["known_bridges"] = bridges_at_decision
                     before = len(self.controller.ledger.calls)
                     with measured(step_times, "controller_wall_seconds", c.controller.device):
-                        judgment = self.controller.judge(sample.question, context)
+                        judgment = self.controller.judge(sample.question, controller_context,
+                                                         known_bridges=bridges_at_decision)
+                    follow_up = judgment.follow_up_question
+                    bridge_attempt = None
+                    if self.bridge_follow_up_prompt and not judgment.answerable and iteration < c.itercomp.max_iterations:
+                        with measured(step_times, "bridge_follow_up_wall_seconds", c.controller.device):
+                            bridge_attempt = self.controller.bridge_follow_up(
+                                self.bridge_follow_up_prompt, sample.question,
+                                render_segments(retained_segments, c.context, include_ids=True), set(accumulated))
+                        follow_up = bridge_attempt.get("follow_up_question", follow_up)
                     calls = self.controller.ledger.calls[before:]
                     key = query_key(current_query)
                     step = {"iteration": iteration, "query": current_query,
@@ -232,8 +280,8 @@ class CompressionPipeline:
                             "new_evidence_ids": [sid for sid in accumulated if sid not in previous],
                             "removed_evidence_ids": [], "repeated_query": key in seen_queries,
                             "no_new_evidence": not bool(set(accumulated) - previous),
-                            "controller_context": context, "answerable": judgment.answerable,
-                            "follow_up_question": judgment.follow_up_question,
+                            "controller_context": controller_context, "answerable": judgment.answerable,
+                            "follow_up_question": follow_up,
                             "controller_format_warnings": list(judgment.format_warnings),
                             "threshold": threshold, "percentile": c.itercomp.percentile,
                             "percentile_method": c.itercomp.percentile_method,
@@ -241,8 +289,15 @@ class CompressionPipeline:
                             "controller_input_tokens": sum_known(*(v["input_tokens"] for v in calls)),
                             "controller_output_tokens": sum_known(*(v["output_tokens"] for v in calls)),
                             "controller_seconds": sum(v["latency_seconds"] for v in calls),
-                            "controller_context_tokens": self.controller.backend.count_text(context),
+                            "controller_context_tokens": self.controller.backend.count_text(controller_context),
                             **step_times}
+                    if bridge_attempt is not None:
+                        step["baseline_follow_up_question"] = judgment.follow_up_question
+                        step["bridge_follow_up"] = bridge_attempt
+                    if bridges_at_decision is not None:
+                        step["known_bridges"] = bridges_at_decision
+                        step["bridge_update"] = remember_bridge(known_bridges, judgment.bridge_entity,
+                                                                 retained_segments, c.context)
                     if explored:
                         step.update(stall_action="explore", explored_evidence_ids=explored,
                                     percentile_retrieved_evidence_ids=percentile_retrieved)
@@ -260,7 +315,7 @@ class CompressionPipeline:
                     if reason:
                         result["stop_reason"] = reason
                         break
-                    current_query = judgment.follow_up_question
+                    current_query = follow_up
                 result["iteration_trace"] = trace
             else:
                 raise ValueError(f"Unknown method: {method}")
@@ -293,7 +348,7 @@ class ReaderPipeline:
         self.reader = Reader(backend, prompts["reader"])
         self.reference_tokenizer = reference_tokenizer
 
-    def read(self, artifact):
+    def read(self, artifact, *, draft_answer=None):
         record = deepcopy(artifact)
         record.update(predicted_answer="", predicted_answerable=False, reader_raw_response=None,
                       reader_input_tokens=0, reader_output_tokens=0)
@@ -311,8 +366,27 @@ class ReaderPipeline:
                     record["reference_raw_context_tokens"] = self.reference_tokenizer.count_text(artifact["raw_context"])
                     record["reference_compressed_context_tokens"] = self.reference_tokenizer.count_text(artifact["compressed_context"])
             if not artifact.get("error"):
-                answer, answerable, raw = self.reader.answer(artifact["question"], artifact["compressed_context"])
-                record.update(predicted_answer=answer, predicted_answerable=answerable, reader_raw_response=raw)
+                reader_format = self.config.prompts.reader_format
+                if reader_format != "answer_only":
+                    selected_ids = artifact["selected_evidence_ids"]
+                    catalog = {segment["id"]: segment for segment in artifact["segment_catalog"]}
+                    segments = [EvidenceSegment(**catalog[sid]) for sid in selected_ids]
+                    context = render_segments(segments, self.config.context, include_ids=True)
+                    record["reader_context_tokens"] = self.reader.backend.count_text(context)
+                    cap = self.config.reader.max_new_tokens if reader_format != "cited_facts" else None
+                    fields = {}
+                    if reader_format == EVIDENCE_TO_ANSWER_VERIFIER:
+                        if draft_answer is None:
+                            raise ValueError("The verifier requires an archived draft")
+                        record["reader_draft_answer"] = draft_answer
+                        fields["draft_answer"] = draft_answer or "(No usable draft answer.)"
+                    record.update(self.reader.cited_answer(artifact["question"], context, selected_ids,
+                                                           max_new_tokens=cap,
+                                                           revised=reader_format in ("revised_cited_facts", EVIDENCE_TO_ANSWER_VERIFIER),
+                                                           **fields))
+                else:
+                    answer, answerable, raw = self.reader.answer(artifact["question"], artifact["compressed_context"])
+                    record.update(predicted_answer=answer, predicted_answerable=answerable, reader_raw_response=raw)
         except Exception as exc:
             record["error"] = {"type": type(exc).__name__, "message": str(exc), "stage": "read"}
             record["stop_reason"] = "error"

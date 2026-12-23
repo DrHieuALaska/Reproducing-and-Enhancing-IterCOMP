@@ -1,0 +1,12 @@
+Write one follow-up search question to help answer the original Question.
+
+Find a reference in the Question that the retained Information already resolves to a concrete person, place, or other named entity. Cite the retained sentence IDs that establish this connection. A name merely appearing in a title or sentence is insufficient unless that evidence connects the entity to the Question.
+
+Use the resolved entity by name to ask for the next missing fact that depends on it. If several facts are missing, ask for the one needed before the others. Keep the relation and any relevant time or location constraint from the Question. Ask for one fact in one short question. Avoid asking for the entity you already resolved or assuming a later fact that the Information has yet to establish.
+
+If you cannot establish an entity and a missing fact that depends on it, return only null. Otherwise return only one JSON object in this format, replacing the placeholders with the supporting IDs and the search question:
+{"source_sentence_ids":["id copied from Information"],"follow_up_question":"one search question?"}
+
+Question: $question
+Information:
+$context

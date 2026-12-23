@@ -1,0 +1,13 @@
+Verify the draft answer against the original question and the retained sentences and titles. The draft is a candidate and may be wrong or missing.
+
+Find the sentence that gives the requested value. Resolve any necessary intermediate entities using the other sentences. If the question has separate branches, resolve each branch and check the fact that joins them. Write one short supporting fact per line and end each fact with the bracketed sentence ID or IDs that support it.
+
+Keep the draft if it directly answers the question and the evidence supports it. Otherwise, correct it using the supported value at the source's precision. When the evidence establishes the answer, finish with exactly one ANSWER: <answer> line containing only the shortest complete answer span.
+
+If a necessary link is unsupported, write MISSING: <specific missing relation> and finish with ANSWER: INSUFFICIENT_INFORMATION.
+
+Information:
+$context
+
+Question: $question
+Draft answer: $draft_answer

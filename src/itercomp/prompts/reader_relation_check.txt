@@ -1,0 +1,14 @@
+Use the paragraph titles and sentences below as your evidence.
+
+Before listing facts, identify the relation the question asks you to resolve and the type of value it requires. Use this check to guide your facts.
+
+Write one short fact per line showing how the question connects to the answer. End each fact with the bracketed sentence ID or IDs that support it. Use titles to resolve references when they help. Check that the facts refer to the same entity wherever they connect.
+
+Before answering, check that the value fills the requested relation for the entities you identified and matches the requested answer type. When the source states the value directly, use the shortest complete phrase and keep any qualifier needed for its meaning. If the cited facts establish the answer, write it concisely on the final line as ANSWER: <answer>.
+
+If a necessary link is unsupported after checking the retained evidence, write MISSING: <the specific relation you could not establish>. Then write ANSWER: INSUFFICIENT_INFORMATION on the final line.
+
+Information:
+$context
+
+Question: $question

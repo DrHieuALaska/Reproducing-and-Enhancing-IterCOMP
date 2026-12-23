@@ -5,7 +5,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from itercomp.config import STALL_POLICIES, load_config
+from itercomp.config import EVIDENCE_TO_ANSWER_VERIFIER, STALL_POLICIES, load_config
 from itercomp.experiment import run_compression, run_reader
 
 
@@ -19,6 +19,8 @@ def main(argv=None):
     parser.add_argument("--inputs", help="Explicit input-only JSONL, also required to verify reader artifacts")
     parser.add_argument("--oracle-gold", help="Allowed exclusively for --method oracle compression")
     parser.add_argument("--compression-results")
+    parser.add_argument("--draft-predictions", help="Archived reader predictions for the evidence-to-answer verifier")
+    parser.add_argument("--archived-compression-source", help="Expected source SHA-256 for a saved compression run")
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--sample-ids", help="JSON array file, or newline-delimited IDs; dataset order is preserved")
@@ -49,6 +51,12 @@ def main(argv=None):
         if value is not None:
             overrides.setdefault("itercomp", {})[key] = value
     config = load_config(args.config, overrides)
+    if config.prompts.reader_format == EVIDENCE_TO_ANSWER_VERIFIER and (
+        args.stage != "read" or not args.draft_predictions
+    ):
+        parser.error("The verifier requires --stage read and --draft-predictions")
+    if args.draft_predictions and config.prompts.reader_format != EVIDENCE_TO_ANSWER_VERIFIER:
+        parser.error("--draft-predictions requires the verifier profile")
     sample_ids = None
     if args.sample_ids:
         import json
@@ -57,6 +65,8 @@ def main(argv=None):
     inputs = args.inputs or str(Path(args.data_dir) / args.split / "inputs.jsonl")
     if args.stage == "read" and (not args.compression_results or args.oracle_gold):
         parser.error("--stage read requires --compression-results and never accepts --oracle-gold")
+    if args.archived_compression_source and args.stage != "read":
+        parser.error("--archived-compression-source requires --stage read")
     if args.stage == "compress" and args.compression_results:
         parser.error("--compression-results is an input for read/both, not compress")
     if args.stage == "both" and args.compression_results and args.oracle_gold:
@@ -67,7 +77,8 @@ def main(argv=None):
         compression = run_compression(config, inputs, out, args.method, args.oracle_gold,
                                       args.limit, sample_ids, args.resume)
     if args.stage in ("read", "both"):
-        run_reader(config, inputs, compression, args.output_dir, args.limit, sample_ids, args.resume)
+        run_reader(config, inputs, compression, args.output_dir, args.limit, sample_ids, args.resume,
+                   archived_source_sha256=args.archived_compression_source, draft_predictions=args.draft_predictions)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,16 @@
+Decide whether the accumulated evidence answers the original question.
+If it does, return "answerable" and set both other fields to null.
+If it does not, return "unanswerable" and write one search question asking for a single missing fact needed to answer the original question.
+Use a known bridge only when its fact helps identify what to search for. To propose a new bridge, copy the name of an entity whose connection to the question is established by a retained sentence. Set bridge_entity to null if there is no clear new bridge or you are reusing one.
+Use the accumulated evidence to judge the answer. Known bridges point back to that evidence.
+Return only a JSON object with these fields:
+{"answer": "answerable or unanswerable", "bridge_entity": null, "follow_up_question": null}
+
+Original question:
+$question
+
+Accumulated evidence:
+$context
+
+Known bridges:
+$known_bridges

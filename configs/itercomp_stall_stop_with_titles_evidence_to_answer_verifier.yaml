@@ -1,0 +1,4 @@
+extends: itercomp_stall_stop_with_titles_revised_cited_reader.yaml
+profile: IterCOMP + stop with paragraph titles and evidence-to-answer verifier
+prompts:
+  reader_format: evidence_to_answer_verifier

@@ -61,7 +61,8 @@ class BackendTests(unittest.TestCase):
         c.api_base = "http://example.invalid/v1"
         c.api_send_seed = True
         backend = OpenAICompatibleBackend(c)
-        value = {"choices": [{"message": {"content": "Paris"}}], "usage": {"prompt_tokens": 42, "completion_tokens": 3}}
+        value = {"choices": [{"message": {"content": "Paris"}, "finish_reason": "length"}],
+                 "usage": {"prompt_tokens": 42, "completion_tokens": 3}}
         with patch("itercomp.backends.openai_compatible.urlopen", return_value=io.BytesIO(json.dumps(value).encode())) as request:
             result = backend.generate([{"role": "user", "content": "Q?"}])
             payload = json.loads(request.call_args.args[0].data)
@@ -69,6 +70,7 @@ class BackendTests(unittest.TestCase):
             self.assertEqual(payload["seed"], 42)
             self.assertEqual(result.input_tokens, 42)
             self.assertEqual(result.output_tokens, 3)
+            self.assertEqual(result.finish_reason, "length")
         value.pop("usage")
         with patch("itercomp.backends.openai_compatible.urlopen", return_value=io.BytesIO(json.dumps(value).encode())):
             result = backend.generate([{"role": "user", "content": "Q?"}])
@@ -114,6 +116,11 @@ class BackendTests(unittest.TestCase):
             self.assertNotIn("top_p", model.generation_kwargs)
             self.assertEqual(model.generation_kwargs["pad_token_id"], 0)
             self.assertEqual(result.input_tokens, len("<user>Q?<assistant>"))
+            c.max_new_tokens = 3
+            model.generation_config = SimpleNamespace(eos_token_id=[2, 7])
+            self.assertEqual(backend.generate([{"role": "user", "content": "Q?"}]).finish_reason, "stop")
+            model.generation_config.eos_token_id = [7]
+            self.assertEqual(backend.generate([{"role": "user", "content": "Q?"}]).finish_reason, "length")
             with self.assertRaisesRegex(ValueError, "not truncated"):
                 backend.generate([{"role": "user", "content": "x" * 200}])
             c.do_sample, c.temperature = True, .7
