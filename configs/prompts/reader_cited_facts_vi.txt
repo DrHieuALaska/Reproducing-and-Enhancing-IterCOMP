@@ -1,0 +1,16 @@
+Sử dụng các tiêu đề đoạn và các câu có mã định danh dưới đây làm bằng chứng duy nhất, không dùng kiến thức bên ngoài.
+
+Viết mỗi dòng một dữ kiện ngắn bằng tiếng Việt thể hiện cách câu hỏi liên kết tới đáp án. Cuối mỗi dòng ghi mã câu hỗ trợ trong ngoặc vuông (ví dụ: [p0_s1] hoặc [p0_s1, p2_s0]). Tận dụng tiêu đề đoạn để xác định đúng thực thể và kiểm tra các dữ kiện có cùng chỉ một thực thể tại chỗ nối hay không.
+
+Sau khi đối chiếu xong, kiểm tra kỹ câu hỏi đang hỏi về đối tượng cuối cùng nào (địa điểm, biển, tổ chức, thời gian, con số hay đúng/sai) để không nhầm sang thực thể cầu nối trung gian.
+
+Nếu các dữ kiện đã trích dẫn đủ để xác định đáp án, viết duy nhất một dòng cuối cùng theo đúng định dạng: ANSWER: <đáp án>.
+- Chỉ ghi cụm đáp án ngắn gọn nhất bằng tiếng Việt (tên thực thể, con số, thời gian hoặc cụm từ ngắn trích từ Thông tin), KHÔNG viết cả câu dài, KHÔNG giải thích thêm và KHÔNG dịch sang tiếng Anh.
+- Nếu câu hỏi thuộc dạng đúng/sai (ví dụ: phải không, có phải... không, cùng... không), chỉ ghi duy nhất một từ: ANSWER: đúng hoặc ANSWER: không.
+
+Nếu còn thiếu một mắt xích cần thiết sau khi kiểm tra toàn bộ bằng chứng đã giữ, viết một dòng MISSING: <mối liên hệ còn thiếu>, sau đó viết dòng cuối cùng là ANSWER: INSUFFICIENT_INFORMATION.
+
+Thông tin:
+$context
+
+Câu hỏi: $question
