@@ -1,157 +1,178 @@
-# Báo cáo Đánh giá Khả năng Tổng quát hóa (*Zero-Shot Carry-Over*) của `origin/main` (`stop_titled_revised_non_compact_reader`) trên VIMQA
+# Báo cáo Toàn diện: Đánh giá Khả năng Tổng quát hóa (*Carry-Over*) & Đối chiếu 2 Bản `origin/main` trên VIMQA
 
-*Ngày lập báo cáo: 24/12/2026 · Mốc kiến trúc kiểm thử: `origin/main` (`9af8287`, nguyên bản 100%) · Tập kiểm thử: VIMQA Validation `pilot60` (`n = 60`)*
+*Cập nhật: 27/12/2026 · Mốc kiến trúc kiểm thử: `origin/main` (`9af8287`, nguyên bản 100%) · Phạm vi: VIMQA Validation `pilot60` (`n = 60`), VIMQA Held-Out `test1003` (`n = 1,003`), đối chiếu với MuSiQue-Ans Dev (`n = 2,417`)*
 
 ---
 
 ## 1. Tóm tắt điều hành (*Executive Summary*)
 
-Thực nghiệm này kiểm chứng xem hệ thống tối ưu chốt cuối của nhóm trên MuSiQue-Ans — **`stop_titled_revised_non_compact_reader`** (`origin/main`, nâng MuSiQue Dev F1 từ `17.80% → 24.61%`) — có tự động mang lại lợi ích (*zero-shot carry-over*) khi áp dụng **nguyên bản 100%** (không sửa mã nguồn, không sửa prompt, giữ nguyên toàn bộ checkpoint và tham số) sang một bộ dữ liệu hỏi đáp đa chặng khác ngôn ngữ là **VIMQA** (tiếng Việt) hay không.
+Báo cáo này tổng hợp trọn bộ 3 đợt thực nghiệm kiểm chứng tính tổng quát hóa xuyên tập dữ liệu và xuyên ngôn ngữ (*cross-dataset & cross-lingual carry-over*) của **2 bản chính thức trên nhánh `origin/main` (`9af8287`)** — **Bản 1 (`Original IterCOMP`: `itercomp_original.yaml`, `stall = none`, không tiêu đề)** và **Bản 2 (`Final baseline`: `stop_titled_revised_non_compact_reader`)** — khi chuyển từ **MuSiQue-Ans (EN)** sang **VIMQA (VI)** mà **không sửa bất kỳ dòng mã nào trong `src/itercomp/`**.
 
-Để tách bạch tác động của từng cải tiến trên cùng 60 câu hỏi cố định ([pilot_ids.json](../data/raw/vi/vimqa/validation/pilot_ids.json)), chúng tôi chạy đối chứng 3 nấc tuần tự trên cùng một stack (`BGE-M3` + `Mistral-7B-Instruct-v0.3` + `Meta-Llama-3-8B-Instruct` NF4):
-1. `transfer`: `IterCOMP + stop` không tiêu đề, Reader gốc (`max_new_tokens = 64`).
-2. `titles_orig_reader`: `+ paragraph titles` (ở cả BGE-M3 lẫn Controller/Reader), giữ nguyên Reader gốc (`max_new_tokens = 64`).
-3. `cited_reader`: `+ paragraph titles + revised_cited_facts` (`max_new_tokens = 384`), chạy trên **chính xác cùng tập ngữ cảnh nén** với `titles_orig_reader`.
+### 5 kết luận cốt lõi đã được chứng minh bằng số liệu thực nghiệm trên đủ `1,003` câu held-out test
 
-### Kết luận chính
-
-1. **Thành phần `stop + paragraph titles` carry over DƯƠNG sang VIMQA:** So với `transfer`, việc bật tiêu đề đoạn cải thiện đồng đều các chỉ số trả lời (**Ans F1 `+1.37 pp`**, **Ans EM `+3.33 pp`**, **BoolF1 `+4.70 pp`**, **BoolEM `+6.67 pp`**), giảm tỷ lệ từ chối (`25.00% → 20.00%`), giảm tỷ lệ tắc nghẽn `no_progress` (`48.33% → 38.33%`), giảm drift tiếng Anh ở câu hỏi follow-up (`79.37% → 64.81%`) và rút ngắn tổng thời gian (`6.28s → 5.82s`/câu).
-2. **Thành phần `revised_cited_facts` (giữ nguyên prompt tiếng Anh) KHÔNG carry over ở mức metric tự động F1/EM:** Trên cùng ngữ cảnh nén có tiêu đề, `cited_reader` làm **Ans F1 tụt `−11.41 pp`** (`25.73% → 14.32%`, 95% CI `[−19.73, −4.12]`), **BoolF1 tụt `−26.41 pp`** (`42.39% → 15.98%`, 95% CI `[−37.97, −15.98]`, McNemar `BoolEM`: `0` thắng / `14` thua, `p = 0.00012`), trong khi thời gian đọc tăng gấp **12.5×** (`0.77s → 9.72s`/câu).
-3. **Phát hiện nghịch lý khi kiểm toán từng câu — Suy luận TỐT HƠN nhưng đầu ra bị gãy vì lệch ngôn ngữ & độ dài:**
-   - `cited_reader` tuân thủ cấu trúc định dạng hoàn hảo (**`60/60` `parsed`**, `0%` `invalid_answer_line`, `0%` `truncated`, chỉ `1/60` có citation ngoài tập giữ).
-   - Ở **24 câu Boolean**, kiểm toán ngữ nghĩa cho thấy `cited_reader` thực chất trả lời **đúng ngữ nghĩa tới `15/24` câu (`62.5%`)**, vượt xa `titles_orig_reader` (`10/24 = 41.7%`), cứu được **5 câu `orig` từ chối** và sửa đúng **2 câu `orig` đoán ngược `NO`**. Ở nhóm Non-Boolean 2-đoạn, nó cũng giải đúng thêm **3 câu đa chặng** mà `orig` thất bại (`Skelleftehamn`, `Trung Tây`, `Tây`).
-   - Điểm tự động sập mạnh là do **3 hiệu ứng phụ xuyên ngôn ngữ**: (i) viết cả câu tiếng Anh dài sau `ANSWER:` thay vì `Yes`/`No` hoặc cụm ngắn, (ii) quán tính dịch đáp án sang tiếng Anh (`0.00% → 26.67%` ở Non-Boolean), và (iii) lỗi chốt nhầm thực thể cầu nối (*bridge-entity slip*) ở 3 câu 2-đoạn dù đã trích đúng đáp án cuối trong phần facts.
-4. **Quyết định thực nghiệm:** **Dừng, không chạy `test1003`** với bản prompt tiếng Anh nguyên xi này; chuyển sang **Hướng 3** — giữ nguyên cơ chế `revised_cited_facts` và chính tập ngữ cảnh nén của `origin/main`, nhưng bản địa hóa prompt `reader_cited_facts` sang tiếng Việt (khóa ngắn gọn + ép `đúng`/`không`) để kiểm chứng giá trị thực của cơ chế trích dẫn fact trên VIMQA.
+1. **`+ stop` tương đương toán học tuyệt đối (`0 / 1,003` câu khác biệt) và tiết kiệm >36% chi phí:** Chạy trực tiếp trên GPU cho Bản 1 (`orig_en_llama`, `stall = none`) và `transfer` (`stall = stop`) cho **kết quả chất lượng khớp 100.00%** (`36.14% F1 / 21.34% EM / 48.00% BoolF1`), trong khi `stop` cắt **`−40.2%` số vòng** (`2.66 → 1.59`), **`−36.1%` tổng LLM token** (`2,284 → 1,460`) và **`−36.9%` thời gian** (`9.63s → 6.08s`), đồng nhất với MuSiQue Dev (`−42.0%` vòng, `−37.1%` token).
+2. **`+ paragraph titles` (cả BGE-M3 lẫn Context) là cải tiến carry-over mạnh nhất, Pareto-dominating trên mọi cấu hình:**
+   - Trên `VIMQA test1003` với cùng Reader Llama EN (`titles_orig_reader − orig_en_llama`): **Ans F1 `+2.81 pp`** `[+0.91, +4.72]`, **Ans EM `+3.59 pp`** (`p = 0.0011`), **BoolF1 `+3.61 pp`** `[+1.05, +6.14]`, **Non-Boolean `+4.02 pp`**, `SentRec` tăng `84.96% → 87.14%`, đồng thời **giảm `−39.3%` LLM token** (`2,284 → 1,387`, thấp hơn cả `Raw` `1,450`) và **nhanh hơn `−46.3%`** (`9.63s → 5.17s`).
+   - Khi ghép bộ nén `stop + titles` của Bản 2 với Reader `Qwen3-4B` tiếng Việt (`orig_reader_vi_qwen`), hệ thống lập đỉnh cao nhất toàn dự án trên `VIMQA test1003`: **`62.54% F1 / 47.06% EM`**, vượt cả `orig_vi_qwen` (**`+3.76 pp`**, `p = 0.0087`, nhanh hơn `−30.3%`) lẫn `qwen_vi_v2_r3` (`60.95%`, riêng Non-Boolean **`+2.69 pp`** và 1-đoạn **`+5.41 pp`** nhờ bật `context.include_titles = true`).
+3. **`+ revised_cited_facts` KHÔNG carry-over zero-shot nếu giữ prompt EN, nhưng CARRY-OVER RÕ Ở NHÓM ĐA CHẶNG khi bản địa hóa prompt Reader sang VI (giữ 100% trọng số `Llama-3-8B`):**
+   - Trên `pilot60`, giữ nguyên prompt EN làm sập điểm tự động (`25.73% → 14.32% F1`, `42.39% → 15.98% BoolF1`) do viết cả câu tiếng Anh dài và dịch đáp án (`26.67%`), dù kiểm toán ngữ nghĩa nhóm Boolean cho thấy độ đúng thực tăng từ **`41.7% → 62.5%`**.
+   - Sau khi bản địa hóa duy nhất prompt Reader ([reader_cited_facts_vi.txt](../configs/prompts/reader_cited_facts_vi.txt)) và khóa sang `VIMQA test1003`, **`cited_reader_vi_llama`** đạt **`52.55% F1 / 37.79% EM / 52.75% BoolF1`** (`97.4% parsed`, `1.60% invalid_answer_line`, từ chối giảm `15.55% → 5.78%`, tổng token vẫn **ít hơn Bản 1 `−17.7%`**).
+   - Tách riêng trên cùng ngữ cảnh `titles_orig_reader`, lợi ích tập trung chính xác vào nhóm **2-đoạn đa chặng (`+4.53 pp` BoolF1 `[+0.37, +8.62]`)** và **ngữ cảnh dài (`+5.15 pp` BoolF1 `[+0.78, +9.48]`)** — khớp gần như từng điểm phần trăm với mức tăng `+4.39 pp` trên MuSiQue Dev — còn ở nhóm **1-đoạn** bị giảm `−3.78 pp` do ép đáp án ngắn cắt gọn span kiểu ViQuAD.
+   - Ngay cả khi so ngang cùng có prompt tiếng Việt với Bản 1 (`cited_reader_vi_llama − orig_vi_llama`), Bản 2 vẫn thắng có ý nghĩa thống kê **`+4.57 pp` Ans F1 `[+1.56, +7.53]`**, **`+4.77 pp` BoolF1 `[+1.77, +7.73]`**, và **`+7.08 pp` ở nhóm 2-đoạn `[+2.89, +11.19]`**.
+4. **Hiệu ứng của `cited_reader` phụ thuộc backbone (*model-dependent*):** Giúp mạnh cho `Llama-3-8B` (vốn từ chối nặng và yếu suy luận 2-hop), nhưng trên `Qwen3-4B` (`pilot60`) lại phản tác dụng ở câu Boolean (`75.0% → 37.5%`) do mô hình 4B tự đảo chiều so sánh năm sinh khi viết CoT dài và quá nhạy với `MISSING:` trên câu phủ định gián tiếp.
+5. **Hiệu ứng cộng hưởng siêu cộng (*super-additive synergy*) trên Bản 1:** Trên `VIMQA test1003` (`stall = none`, no titles), chỉ đổi sang `Qwen3-4B` giữ prompt EN (`orig_en_qwen`) làm `BoolF1` tụt `−3.57 pp`; chỉ dịch prompt VI trên `Mistral/Llama` (`orig_vi_llama`) giữ `BoolF1` đi ngang `−0.01 pp`; nhưng **kết hợp cả hai (`orig_vi_qwen`) bật nhảy `+10.88 pp` BoolF1 / `+22.64 pp` F1** (`48.00% → 58.88% BoolF1`, hiệu ứng tương tác thuần **`+14.46 pp`**).
 
 ---
 
 ## 2. Thiết kế thực nghiệm & Kiểm soát tính nguyên bản
 
-### 2.1. Khóa kiến trúc `origin/main` nguyên bản
+### 2.1. Hai bản chính thức trên nhánh `origin/main` (`9af8287`)
 
-Toàn bộ suy luận được thực hiện qua notebook wrapper [run_vimqa_origin_main_cited_reader_kaggle.ipynb](../notebooks/run_vimqa_origin_main_cited_reader_kaggle.ipynb) gọi trực tiếp `scripts/run_experiment.py` trong bản đóng gói nguyên bản của nhánh `origin/main` (`9af8287`), không sửa bất kỳ dòng mã nào trong `src/itercomp/` hay `configs/`:
+| Hạng mục | Bản 1: **Original IterCOMP** (`itercomp_original.yaml`) | Bản 2: **Final Baseline** (`itercomp_stall_stop_with_titles_revised_cited_reader.yaml`) |
+| :--- | :--- | :--- |
+| **Backbone** | `BGE-M3` / `Mistral-7B-v0.3` / `Llama-3-8B` (NF4, greedy `seed=42`) | Cùng 3 model, pin revision cứng (`5617a9f6`, `c170c708`, `8afb486c`) |
+| **Tách câu & lọc** | `spacy_sentencizer (en)`, `0.6 dense + 0.4 sparse`, `p90 linear`, `order: source` | Giữ nguyên 100% |
+| **Tiêu đề đoạn** | `embedding.include_titles: false`, `context.include_titles: false` | **`embedding.include_titles: true`**, **`context.include_titles: true`** |
+| **Chính sách dừng** | `stall_policy: none` (`max_iterations = 5`) | **`stall_policy: stop`** (`max_iterations = 5`) |
+| **Reader & Cap** | `answer_only` (`reader.txt`), `max_new_tokens = 64` | **`revised_cited_facts`** (`reader_cited_facts.txt`, SHA `aa002842...`), **`max_new_tokens = 384`** |
 
-| Hạng mục | Giá trị đã xác minh tự động trước khi chạy |
-| :--- | :--- |
-| Config chính (`cited_reader`) | `configs/itercomp_stall_stop_with_titles_revised_cited_reader.yaml` |
-| Config đối chứng reader (`titles_orig_reader`) | `configs/itercomp_stall_stop_with_titles.yaml` (chạy `--stage read` trên chính file nén của `cited_reader`) |
-| Encoder | `BAAI/bge-m3` (`5617a9f61b028005a4858fdac845db406aefb181`), `0.6 × dense + 0.4 × sparse`, `embedding.include_titles = true` |
-| Controller | `mistralai/Mistral-7B-Instruct-v0.3` (`c170c708c41dac9275d15a8fff4eca08d52bab71`), NF4, `stall_policy = stop`, `max_iterations = 5` |
-| Reader | `meta-llama/Meta-Llama-3-8B-Instruct` (`8afb486c1db24fe5011ec46dfbe5b5dccdb575c2`), NF4, greedy (`do_sample = false`) |
-| Tách câu & Ngữ cảnh | `spacy_sentencizer (en)`, `p90 linear inclusive`, `context.include_titles = true`, `order = source` |
-| Prompt & Cap của `cited_reader` | `reader_cited_facts.txt` (SHA-256 `aa0028427ce873370a530cb9d806cbbe8b63775d9a6c7486c1b1eb941235f791`), `max_new_tokens = 384` |
-| Tập đánh giá | VIMQA Validation `pilot60` (`n = 60`: 36 Non-Boolean, 24 Boolean; 24 câu 1-đoạn, 36 câu 2-đoạn; 28 short, 32 long) |
+### 2.2. Quy trình kiểm thử 3 giai đoạn trên VIMQA & công cụ tái lập
 
-### 2.2. Hiệu chỉnh đo lường từ chối (*Abstention Accounting*)
-
-Trong bộ chấm cũ [metrics.py](../src/vi_benchmark/metrics.py), hàm `abstention_kind()` kiểm tra trực tiếp trên `reader_raw_response`. Đối với `cited_reader`, một phản hồi từ chối hợp lệ gồm nhiều dòng trích dẫn fact + dòng `ANSWER: INSUFFICIENT_INFORMATION` ở cuối, nên nếu dùng nguyên hàm cũ sẽ đếm nhầm thành `"answered"`. Bộ chấm chuyên dụng [evaluate_vimqa_cited_reader.py](../scripts/evaluate_vimqa_cited_reader.py) đã đọc trực tiếp cờ `reader_abstained` và `reader_parse_status` cho nhánh `cited_reader`, đồng thời giữ nguyên chuẩn chấm cũ cho các nhánh `answer_only` (đã xác minh khớp `< 1e-6` với báo cáo chính thức [vimqa_val_pilot60_transfer_report.json](../analysis/vimqa/pilot/vimqa_val_pilot60_transfer_report.json)).
-
----
-
-## 3. Kết quả định lượng & Đối chiếu với MuSiQue-Ans
-
-### 3.1. Bảng kết quả tổng hợp (`VIMQA pilot60`, `n = 60`)
-
-Nguồn dữ liệu: [report.json](../analysis/vimqa/pilot/origin_main_cited_reader/report.json).
-
-| Nhánh thực nghiệm | Ans F1 | Ans EM | BoolF1 | BoolEM | Từ chối | SentRec | AllSent | Giữ ngữ cảnh | Số vòng | `no_progress` | Tổng LLM tok | Thời gian (Nén + Đọc) |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `transfer_raw` *(không nén)* | 22.91% | 13.33% | 24.58% | 15.00% | 41.67% | 100.00% | 100.00% | 100.00% | 0.00 | 0.00% | 1,522 | 1.79s *(0.00 + 1.79)* |
-| `transfer` *(stop, no titles)* | 24.36% | 15.00% | 37.69% | 28.33% | 25.00% | 84.83% | 76.67% | 15.84% | 1.57 | 48.33% | 1,416 | 6.28s *(5.38 + 0.90)* |
-| **`titles_orig_reader`** *(+ titles)* | **25.73%** | **18.33%** | **42.39%** | **35.00%** | **20.00%** | 84.83% | 71.67% | 16.15% | **1.50** | **38.33%** | 1,434 | **5.82s** *(5.04 + 0.77)* |
-| **`cited_reader`** *(+ titles + cited)* | **14.32%** | **10.00%** | **15.98%** | **11.67%** | **20.00%** | 84.83% | 71.67% | 16.15% | 1.50 | 38.33% | 1,671 | 14.76s *(5.04 + 9.72)* |
-| `transfer_oracle` *(cận trên)* | 38.61% | 26.67% | 53.61% | 41.67% | 15.00% | 100.00% | 100.00% | 19.80% | 0.00 | 0.00% | 358 | 0.85s *(0.00 + 0.85)* |
-
-*Ghi chú tham chiếu bối cảnh:* Trên chính 60 câu này, hệ thống thích nghi tiếng Việt tốt nhất (`qwen-vi-v2` R3 với `Qwen3-4B` + prompt VI) đạt **59.20% F1 / 46.67% EM** ở tỷ lệ giữ `15.11%` ([report](../analysis/vimqa/pilot/vimqa_val_pilot60_qwen3_4b_vi_v2_r3_report.json)).
-
-### 3.2. Kiểm định ghép cặp (*Paired Bootstrap CI 95%, Cluster CI & Exact McNemar*)
-
-| Phép so sánh | Δ Ans F1 `[Paired 95% CI]` | Δ Ans EM `[Cluster 95% CI]` | Δ BoolF1 `[Paired 95% CI]` | Δ BoolEM (McNemar Thắng / Thua, `p`) |
-| :--- | :---: | :---: | :---: | :---: |
-| `titles_orig_reader − transfer` *(tác dụng `titles`)* | `+1.37 pp` `[−5.99, +8.85]` | `+3.33 pp` `[−5.00, +11.67]` | `+4.70 pp` `[−5.04, +14.48]` | `+6.67 pp` (7 / 3, `p = 0.344`) |
-| `cited_reader − titles_orig_reader` *(tác dụng `cited_reader`)* | **`−11.41 pp`** `[−19.73, −4.12]` | **`−8.33 pp`** `[−16.67, −1.67]` | **`−26.41 pp`** `[−37.97, −15.98]` | **`−23.33 pp`** (0 / 14, **`p = 0.00012`**) |
-| `cited_reader − transfer` *(tổng tác dụng bản mới)* | **`−10.04 pp`** `[−19.29, −1.77]` | `−5.00 pp` `[−13.33, +1.67]` | **`−21.71 pp`** `[−33.21, −11.10]` | **`−16.67 pp`** (1 / 11, **`p = 0.0063`**) |
-| `cited_reader − transfer_raw` | `−8.59 pp` `[−18.16, +0.50]` | `−3.33 pp` `[−11.67, +5.00]` | `−8.59 pp` `[−19.12, +1.51]` | `−3.33 pp` (3 / 5, `p = 0.727`) |
-
-### 3.3. Đối chiếu trực tiếp tác động từng thành phần: MuSiQue-Ans (EN) vs. VIMQA (VI)
-
-| Bước cải tiến trong `origin/main` | MuSiQue-Ans Cal (`n=150`) | MuSiQue-Ans Dev (`n=2,417`) | VIMQA `pilot60` (`n=60`) | Mức độ Carry-Over |
-| :--- | :---: | :---: | :---: | :--- |
-| **`+ paragraph titles`** *(trên cùng Reader gốc)* | `+4.00 EM / +5.00 F1` | `+2.03 EM / +2.42 F1` | **`+3.33 EM / +1.37 F1`** *(BoolF1 **`+4.70`**)* | **Tốt (nhất quán 100%)** |
-| **`+ revised_cited_facts`** *(trên cùng ngữ cảnh có title)* | `+4.67 EM / +6.78 F1` | `+1.82 EM / +4.39 F1` | **`−8.33 EM / −11.41 F1`** *(BoolF1 **`−26.41`**)* | **Không carry-over trực tiếp ở EM/F1** *(do lệch ngôn ngữ & format đầu ra)* |
+Toàn bộ suy luận GPU đều chạy trực tiếp từ gói mã nguồn nguyên bản `origin/main` (`src/itercomp/` không đổi, đảm bảo `algorithm_source_sha256` bất biến):
+- **GĐ 1 (`pilot60`, `n = 60`, Zero-Shot EN):** [run_vimqa_origin_main_cited_reader_kaggle.ipynb](../notebooks/run_vimqa_origin_main_cited_reader_kaggle.ipynb) → [report.json](../analysis/vimqa/pilot/origin_main_cited_reader/report.json).
+- **GĐ 2 (`pilot60`, `n = 60`, Bản địa hóa Reader VI trên cùng file nén GĐ 1):** [run_vimqa_cited_reader_vi_kaggle.ipynb](../notebooks/run_vimqa_cited_reader_vi_kaggle.ipynb) → [report.json](../analysis/vimqa/pilot/origin_main_cited_reader_vi/report.json).
+- **GĐ 3a (`test1003`, `n = 1,003`, Full Held-Out Bản 2):** [run_vimqa_test1003_origin_main_carryover_kaggle.ipynb](../notebooks/run_vimqa_test1003_origin_main_carryover_kaggle.ipynb) → [report.json](../analysis/vimqa/test/origin_main_carryover/report.json).
+- **GĐ 3b (`test1003`, `n = 1,003`, Ma trận 2 × 2 Bản 1 Original):** [run_vimqa_original_ablation_kaggle.ipynb](../notebooks/run_vimqa_original_ablation_kaggle.ipynb) → [report.json](../analysis/vimqa/test/original_ablation/report.json).
+- **Chấm điểm thống nhất:** [evaluate_vimqa_cited_reader.py](../scripts/evaluate_vimqa_cited_reader.py) (đọc cờ `reader_abstained` / `reader_parse_status` cho các nhánh `cited_reader`, ưu tiên `reference_*_context_tokens` trên tokenizer Llama-3 cho các nhánh Qwen, kiểm định ghép cặp 10,000 bootstrap reps trên `test1003` và 2,000 reps trên `pilot60`).
 
 ---
 
-## 4. Phân tích phân tầng (*Stratified Breakdown*)
+## 3. Giai đoạn 1 — Kiểm thử Zero-Shot nguyên bản (`VIMQA pilot60`, `n = 60`)
 
-| Phân tầng | Nhóm (`n`) | `transfer` F1 / BoolF1 (Abst) | `titles_orig_reader` F1 / BoolF1 (Abst) | `cited_reader` F1 / BoolF1 (Abst) | Δ `titles − transfer` | Δ `cited − titles_orig` |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Loại câu hỏi** | Non-Boolean (`36`) | 40.59% / 40.59% (13.9%) | **42.88% / 42.88%** (8.3%) | 23.86% / 23.86% (16.7%) | `+2.28 pp` | **`−19.02 pp`** `[−32.24, −7.77]` |
-| | Boolean (`24`) | 0.00% / 33.33% (41.7%) | 0.00% / **41.67%** (37.5%) | 0.00% / 4.17% (**25.0%**) | BoolF1 **`+8.33 pp`** | BoolF1 **`−37.50 pp`** `[−58.33, −16.67]` |
-| **Số đoạn bằng chứng** | 1 đoạn (`24`) | 41.27% / 45.44% (4.2%) | **42.29% / 54.79%** (8.3%) | 25.43% / 25.43% (4.2%) | BoolF1 **`+9.36 pp`** | BoolF1 **`−29.36 pp`** |
-| | 2 đoạn (`36`) | 13.08% / 32.53% (38.9%) | **14.68% / 34.13%** (**27.8%**) | 6.90% / 9.68% (30.6%) | `+1.60 pp` | BoolF1 **`−24.44 pp`** |
-| **Độ dài ngữ cảnh** | Ngắn (`28`) | 15.46% / 26.17% (35.7%) | **21.58% / 35.87%** (**21.4%**) | 11.78% / 15.35% (25.0%) | F1 **`+6.13`** / BoolF1 **`+9.70`** | BoolF1 **`−20.52 pp`** |
-| | Dài (`32`) | **32.14%** / 47.77% (15.6%) | 29.35% / **48.10%** (18.8%) | 16.53% / 16.53% (15.6%) | F1 `−2.79` / BoolF1 `+0.33` | BoolF1 **`−31.57 pp`** |
+Nguồn: [origin_main_cited_reader/report.json](../analysis/vimqa/pilot/origin_main_cited_reader/report.json) · [paired_questions.csv](../analysis/vimqa/pilot/origin_main_cited_reader/paired_questions.csv).
 
-**Nhận xét chính từ phân tầng:**
-- `titles_orig_reader` cải thiện ở **mọi phân tầng chính** (Non-Boolean `+2.28 pp`, Boolean BoolF1 `+8.33 pp`, 2-đoạn giảm từ chối mạnh `38.9% → 27.8%`, câu ngắn tăng `+6.13 F1 / +9.70 BoolF1`).
-- `cited_reader` giảm tỷ lệ từ chối mạnh ở nhóm Boolean (`37.5% → 25.0%`), nhưng điểm tự động sập ở **tất cả các phân tầng** (`−19.02 pp` ở Non-Boolean và `−37.50 pp` ở Boolean).
+### 3.1. Kết quả đối chứng 3 nấc trên `pilot60`
 
----
+| Nhánh | Ans F1 | Ans EM | BoolF1 | BoolEM | Non-Bool (`n=36`) | Bool (`n=24`) BoolF1 | Từ chối | SentRec | Ret% | Số vòng | Thời gian |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `transfer_raw` | 22.91% | 13.33% | 24.58% | 15.00% | 38.18% | 4.17% | 41.67% | 100.0% | 100.0% | 0.00 | 1.79s |
+| `transfer` *(stop, no titles)* | 24.36% | 15.00% | 37.69% | 28.33% | 40.59% | 33.33% | 25.00% | 84.83% | 15.84% | 1.57 | 6.28s |
+| **`titles_orig_reader`** *(+ titles)* | **25.73%** | **18.33%** | **42.39%** | **35.00%** | **42.88%** | **41.67%** | **20.00%** | 84.83% | 16.15% | **1.50** | **5.82s** |
+| **`cited_reader`** *(+ titles + cited EN)* | **14.32%** | **10.00%** | **15.98%** | **11.67%** | **23.86%** | **4.17%** | **20.00%** | 84.83% | 16.15% | 1.50 | 14.76s |
+| `transfer_oracle` | 38.61% | 26.67% | 53.61% | 41.67% | 64.35% | 37.50% | 15.00% | 100.0% | 19.80% | 0.00 | 0.85s |
 
-## 5. Kiểm toán định tính từng câu & Phân loại cơ chế lỗi
+- `titles_orig_reader − transfer`: Ans F1 **`+1.37 pp`** `[−5.99, +8.85]`, Ans EM **`+3.33 pp`**, BoolF1 **`+4.70 pp`** `[−5.04, +14.48]`, BoolEM **`+6.67 pp`** (7/3), giảm `no_progress` (`48.3% → 38.3%`), giảm drift tiếng Anh ở controller (`79.4% → 64.8%`).
+- `cited_reader − titles_orig_reader`: Ans F1 **`−11.41 pp`** `[−19.73, −4.12]`, BoolF1 **`−26.41 pp`** `[−37.97, −15.98]`, BoolEM **`−23.33 pp`** (`0` thắng / `14` thua, **`p = 0.00012`**), dù định dạng đạt **`60/60` `parsed`**, `0%` `invalid_answer_line`, `0%` `truncated`, chỉ `1/60` `unknown_citations`.
 
-### 5.1. Chỉ số chẩn đoán riêng của `cited_reader`
+### 3.2. Kiểm toán định tính từng câu — Tại sao suy luận tốt hơn nhưng điểm lại sập?
 
-- **Tuân thủ cấu trúc:** `60/60` (`100%`) `parsed`, `0%` `invalid_answer_line`, `0%` `truncated`, chỉ `1/60` (`1.67%`) có `unknown_citations`; trung bình `3.60` cited facts/câu, `0.00` dòng `MISSING:` rõ ràng (mô hình chọn chốt thẳng `ANSWER: INSUFFICIENT_INFORMATION` khi từ chối).
-- **Lệch ngôn ngữ đầu ra:** Số câu trả lời được phân loại tiếng Anh tăng từ **`0/48` (`0.00%`)** ở `titles_orig_reader` lên **`17/48`** ở `cited_reader`; riêng ở nhóm Non-Boolean đã trả lời, **`non_bool_english_answer_rate` vọt từ `0.00%` → `26.67%`**.
+1. **Viết cả câu tiếng Anh dài sau `ANSWER:` (nguyên nhân lớn nhất):**
+   - Trên **24 câu Boolean**, kiểm toán thủ công từng câu cho thấy `cited_reader` thực chất **suy luận đúng ngữ nghĩa `15/24` câu (`62.5%`)**, vượt xa `titles_orig_reader` (`10/24 = 41.7%`, cứu 5 câu từ chối và sửa 2 câu đoán sai `NO`, chỉ mất 2 câu). Nhưng `14/15` câu đó viết cả câu kiểu `"Yes, David Seaman is younger than Lyndon B. Johnson."` → bộ map `BOOLEAN_EQUIVALENTS` chấm `0.00`, kéo `BoolF1` từ `41.67% → 4.17%`.
+   - Trên Non-Boolean 2-đoạn, `cited_reader` cũng giải đúng thêm 3 ca khó mà `orig` sai (`Skelleftehamn`, `Trung Tây / Midwest`, `Tây / west`), nhưng chỉ đạt `0.00–0.20` F1 vì viết câu tiếng Anh dài.
+2. **Quán tính dịch đáp án sang tiếng Anh (*English answer drift*):** Tỷ lệ đáp án tiếng Anh ở Non-Boolean vọt từ **`0.00% → 26.67%`** (`17/48` câu trả lời chuyển sang tiếng Anh, vd. `'Tổng thống Hoa Kỳ.' → 'The President of the United States.'`, `'Hiệp hội Viện Đại học Bắc Mỹ' → '...Association of American Universities.'`).
+3. **Lỗi chốt nhầm thực thể cầu nối (*Bridge-Entity Slip*, 3 ca 2-đoạn):** Ở `Liverpool`, `Hoa Đông`, `Interscope Records`, Llama đã trích đúng đáp án cuối trong phần facts nhưng chốt nhầm thực thể trung gian (`The Beatles.`, `Japan.`, `Born This Way`) ở dòng `ANSWER:`.
 
-### 5.2. Kiểm toán 24 câu Boolean — Suy luận tăng `+20.8 pp` nhưng metric tụt `−37.5 pp`
-
-Kiểm tra thủ công toàn bộ 24 câu Boolean trong [paired_questions.csv](../analysis/vimqa/pilot/origin_main_cited_reader/paired_questions.csv) cho thấy:
-
-| Chỉ tiêu trên 24 câu Boolean | `titles_orig_reader` | `cited_reader` | Chênh lệch |
-| :--- | ---: | ---: | ---: |
-| Điểm tự động `BoolF1` / `BoolEM` | **10/24 (41.7%)** | 1/24 (4.2%) | `−37.5 pp` |
-| **Độ đúng ngữ nghĩa thực tế** *(kiểm toán thủ công)* | 10/24 (41.7%) | **15/24 (62.5%)** | **`+20.8 pp`** |
-| Từ chối (`abstained`) | 9/24 (37.5%) | **6/24 (25.0%)** | `−12.5 pp` |
-
-- **7 ca `cited_reader` thắng về mặt suy luận:**
-  - **Cứu 5 ca `orig` từ chối:** `Anders Lindegaard` (*"No, Anders Lindegaard is not older than Hong Myeong-bo."*), `Roy Makaay` (*"Roy Makaay is younger than Gary Lineker."*), `Adrian Cronauer` (*"Adrian Cronauer was younger than Jules Rimet."*), `William Hurt` (*"No, William Hurt did not attend Cornell University to study acting."*), `Michel Platini` (*"Yes, the capital of Michel Platini's hometown is Paris."*).
-  - **Sửa 2 ca `orig` đoán sai `NO`:** `Daniel Passarella` (*"Yes, Daniel Passarella is younger than William A. Wheeler."*), `Kevin De Bruyne` (*"Yes, Kevin De Bruyne's current team, Manchester City F.C., has won 7 times..."*).
-- **2 ca `cited_reader` thua `orig`:** `Daniel Kaluuya` và `Frits Zernike (Tây Âu)` (đều từ đúng `YES`/`Yes` chuyển thành từ chối).
-- **Lý do sập `BoolF1`:** Ngoại trừ duy nhất 1 câu (`Frits Zernike > 400 người/km²` trả `'YES'`), **14/15 câu suy luận đúng đều viết cả câu tiếng Anh dài** (`"Yes, ..."`, `"No, ..."` hoặc câu khẳng định không có `Yes`), khiến bộ khớp chính xác `BOOLEAN_EQUIVALENTS` chấm `0.00`.
-
-### 5.3. Phân loại 3 cơ chế lỗi trên 36 câu Non-Boolean
-
-1. **Viết cả câu tiếng Anh dài & dịch đáp án sang tiếng Anh (gây mất điểm lớn nhất, ~8 ca tiêu biểu):**
-   - *Suy luận ĐÚNG HƠN `orig` nhưng vẫn bị 0–0.20 F1:*
-     - `Skelleftehamn` (*Nơi sinh tác giả The Girl with the Dragon Tattoo*): `orig = 'Thụy Điển.'` (sai) → `cite = 'Stieg Larsson was born in Skelleftehamn, outside Skellefteå, Sweden.'` (đúng thành phố, F1 `0.20`).
-     - `Trung Tây` (*Trụ sở Tribune Publishing Company ở phía nào Hoa Kỳ*): `orig = 'Chicago'` (kẹt hop 1) → `cite = '...located in the Midwest region of the United States.'` (đúng vùng, F1 `0.00`).
-     - `Tây` (*Quê hương Tomas Lindahl giáp Na Uy ở phía nào*): `orig = 'Đông Bắc'` (sai) → `cite = '...borders Norway to the west.'` (đúng hướng, F1 `0.00`).
-   - *Suy luận ĐÚNG NHƯ `orig` nhưng bị dịch sang tiếng Anh:*
-     - `tổng thống`: `orig = 'Tổng thống Hoa Kỳ.'` (0.67) → `cite = 'The President of the United States.'` (0.00).
-     - `Hiệp hội Viện Đại học Bắc Mỹ`: `orig` đúng 100% (`1.00`) → `cite = 'Harvard is a member of the Association of American Universities.'` (0.00).
-     - `Tập đoàn Alphabet`: `orig = 'Alphabet Inc.'` (0.40) → `cite = 'Google is a subsidiary of Alphabet Inc.'` (0.20); `Hoàng hậu Ki` (`0.46 → 0.26`).
-2. **Lỗi chốt nhầm thực thể cầu nối (*Bridge-Entity Slip*, 3 ca regression thật ở 2-đoạn):**
-   - Cả 3 câu (`Liverpool`, `Hoa Đông`, `Interscope Records`) đều đạt **EM `1.00`** ở `titles_orig_reader`, nhưng tụt xuống **`0.00`** ở `cited_reader`.
-   - Kiểm tra `cited_raw_response` cho thấy Llama **đã trích chính xác đáp án cuối trong danh sách facts** (*"The Beatles were formed in Liverpool..."*, *"The East China Sea is the sea that separates Japan and Taiwan"*, *"released by Interscope Records"*), nhưng khi chốt dòng `ANSWER:` lại chọn nhầm thực thể trung gian (`The Beatles.`, `Japan.`, `Born This Way`) do hiểu lệch đối tượng đích của câu hỏi tiếng Việt.
-3. **Lỗi span / từ chối khác (3 ca ở 1-đoạn):**
-   - `Nhà thờ Con Gà` (lặp lại tên trong câu hỏi thay vì tên chính thức, F1 `0.65 → 0.19`), `hệ thống thông tin` (trả tên thuật ngữ thay vì định nghĩa, F1 `0.96 → 0.15`), và `Lê Đình Sơn` (từ đúng `1.00` chuyển sang từ chối).
+→ **Quyết định sau GĐ 1:** Dừng, **không** chạy `test1003` với bản prompt EN nguyên xi; chuyển sang GĐ 2 bản địa hóa prompt Reader sang tiếng Việt.
 
 ---
 
-## 6. Đánh đổi Chi phí & Độ trễ
+## 4. Giai đoạn 2 — Bản địa hóa Prompt Reader sang Tiếng Việt (`VIMQA pilot60`, `n = 60`)
 
-- **`titles_orig_reader` là cải tiến gần như "miễn phí":** tổng thời gian giảm từ `6.28s → 5.82s`/câu (nhờ controller giảm số vòng `1.57 → 1.50` và ít `no_progress` hơn), tổng LLM token gần như giữ nguyên (`1,416 → 1,434` token), giữ ngữ cảnh `16.15%`.
-- **`cited_reader` tăng mạnh chi phí đọc:** `reader_input_tokens` tăng `308 → 422`, `reader_output_tokens` tăng `5.6 → 128.2` (**22.8×**), `reader_seconds` tăng `0.77s → 9.72s` (**12.5×**), kéo tổng thời gian tăng từ `5.82s → 14.76s`/câu (**2.5×**). Trên MuSiQue (EN), mức đánh đổi này đổi lấy `+4.39 pp` F1; nhưng trên VIMQA (VI) khi giữ prompt EN, chi phí tăng gấp 2.5× mà điểm F1 lại giảm mạnh.
+Nguồn: [origin_main_cited_reader_vi/report.json](../analysis/vimqa/pilot/origin_main_cited_reader_vi/report.json) · [paired_questions.csv](../analysis/vimqa/pilot/origin_main_cited_reader_vi/paired_questions.csv).
+
+Trên **chính xác cùng file nén `stop + titles` của GĐ 1** (không nén lại), chúng tôi chạy `--stage read` cho 3 nhánh mới với prompt [reader_cited_facts_vi.txt](../configs/prompts/reader_cited_facts_vi.txt) (giữ nguyên parser `[pX_sY]`, `MISSING:`, `ANSWER:`, `INSUFFICIENT_INFORMATION`, khóa cụm ngắn tiếng Việt & `đúng`/`không`) và prompt đối chứng [reader_vimqa_vi_v2.txt](../configs/prompts/reader_vimqa_vi_v2.txt):
+
+| Nhánh trên cùng nén `origin/main` (`pilot60`) | Ans F1 | Ans EM | BoolF1 | Non-Bool (`36`) | Bool (`24`) BoolF1 | 2-đoạn (`36`) BoolF1 | Từ chối | ReadTok | Thời gian |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `titles_orig_reader` *(Llama EN orig)* | 25.73% | 18.33% | 42.39% | 42.88% | 41.67% | 34.13% | 20.00% | 5.6 | 5.82s |
+| `cited_reader` *(Llama EN cited)* | 14.32% | 10.00% | 15.98% | 23.86% | 4.17% | 9.68% | 20.00% | 128.2 | 14.76s |
+| **`cited_reader_vi_llama`** *(Llama VI cited)* | **47.51%** | **40.00%** | **47.51%** | **45.85%** | **50.00%** | **47.09%** | **10.00%** | 180.7 | 18.54s |
+| **`orig_reader_vi_qwen`** *(Qwen VI orig)* | **61.20%** | **50.00%** | **61.20%** | 52.00% | **75.00%** | **59.63%** | 13.33% | 5.5 | **5.74s** |
+| `cited_reader_vi_qwen` *(Qwen VI cited)* | 46.59% | 35.00% | 46.59% | **52.65%** | 37.50% | 42.96% | 26.67% | 156.8 | 19.52s |
+| *Tham chiếu: `qwen_vi_v2_r3`* | 59.20% | 46.67% | 59.20% | 57.00% | 62.50% | 57.22% | 13.33% | 5.8 | 4.18s |
+
+- **Trên `Llama-3-8B` (`cited_reader_vi_llama`):** Chỉ đổi prompt Reader `EN → VI` trên đúng trọng số `origin/main` lập tức đảo ngược hoàn toàn: **`+33.20 pp` F1** `[+20.76, +45.45]` / **`+31.53 pp` BoolF1** so với `cited_reader` EN (`non_bool_english_answer_rate: 26.67% → 0.00%`), và vượt hẳn `titles_orig_reader` (**`+21.78 pp` F1**, **`+5.12 pp` BoolF1**, riêng 2-đoạn **`+12.96 pp`**). Sửa được 2/3 ca bridge-entity slip (`Liverpool`, `Interscope Records`).
+- **Trên `Qwen3-4B` (`cited_reader_vi_qwen` vs `orig_reader_vi_qwen`):** Nhóm Non-Boolean nhỉnh hơn (`52.00% → 52.65%`, giải đẹp `Skelleftehamn`, `Liverpool`, `Trung Tây`), nhưng nhóm Boolean rớt mạnh (`75.00% → 37.50%`, tổng thể `−14.61 pp`, `p = 0.049`) do 3 nguyên nhân: (i) mô hình 4B tự đảo ngược logic so sánh năm sinh khi viết CoT dài (3 ca `Roy Makaay`, `Adrian Cronauer`, `David Seaman` kết luận *sinh sau → lớn tuổi hơn*), (ii) chốt tên thực thể thay vì `đúng`/`không` (5 ca), và (iii) quá nhạy với `MISSING:` trên câu phủ định gián tiếp (`13.3% → 26.7%` từ chối).
+- **Phát hiện bất ngờ:** `orig_reader_vi_qwen` (bộ nén `origin/main` + Reader Qwen VI gọn) đạt **`61.20% F1 / 50.00% EM`**, vượt cả `qwen_vi_v2_r3` (`59.20%`) trên `pilot60`.
+
+→ **Quyết định sau GĐ 2:** Khóa nguyên prompt `reader_cited_facts_vi.txt` (`046597fd...`) và chạy full held-out `test1003` cho 3 nhánh chiến lược của Bản 2 (`titles_orig_reader`, `cited_reader_vi_llama`, `orig_reader_vi_qwen`, bỏ 2 nhánh `cited_reader` EN và `cited_reader_vi_qwen`) + chạy ma trận 2 × 2 đầy đủ của Bản 1 Original để đối chiếu trọn vẹn.
 
 ---
 
-## 7. Kết luận & Kiến nghị hành động
+## 5. Giai đoạn 3 — Đánh giá Toàn diện & Đối chiếu 2 Bản `origin/main` trên Held-Out `VIMQA test1003` (`n = 1,003`)
 
-1. **Về tổng quát hóa của `origin/main`:** Kết quả trên `VIMQA pilot60` phân tách rõ ranh giới carry-over của kiến trúc `stop_titled_revised_non_compact_reader`:
-   - Phần nén **trích xuất + dừng sớm + tiêu đề đoạn (`stop + titles`)** có tính tổng quát hóa xuyên tập dữ liệu và xuyên ngôn ngữ rất tốt.
-   - Phần **Cited-Facts Reader** có **cơ chế suy luận tổng quát tốt** (tăng mạnh độ đúng ngữ nghĩa đa chặng), nhưng **prompt tiếng Anh không tổng quát zero-shot sang tiếng Việt** vì gây quán tính viết cả câu tiếng Anh dài và dịch cụm đáp án.
-2. **Không chạy full `test1003` với bản prompt EN nguyên xi.**
-3. **Bước tiếp theo (Hướng 3):** Giữ nguyên cơ chế `revised_cited_facts`, parser `[pX_sY]` / `MISSING:` / `ANSWER:` và **chính tập ngữ cảnh nén `stop + titles` của `origin/main`**, chỉ bản địa hóa prompt Reader sang tiếng Việt (`reader_cited_facts_vi.txt`, khóa đáp án ngắn tiếng Việt + ép `đúng`/`không` + nhắc tránh thực thể cầu nối) và thử nghiệm `--stage read` trên cả `Meta-Llama-3-8B-Instruct` lẫn `Qwen3-4B-Instruct-2507`.
+Nguồn: [origin_main_carryover/report.json](../analysis/vimqa/test/origin_main_carryover/report.json) · [original_ablation/report.json](../analysis/vimqa/test/original_ablation/report.json) · 10,000 bootstrap reps.
+
+### 5.1. Ma trận 2 × 2 trên Bản 1 (`Original IterCOMP`, `stall = none`, no titles)
+
+| Nhánh (`test1003`, `n = 1,003`) | Ans F1 | Ans EM | BoolF1 | BoolEM | Non-Bool (`701`) | Bool (`302`) BoolF1 | 2-đoạn (`618`) BoolF1 | Từ chối | SentRec | Ret% | Vòng | LLM tok | Thời gian |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `transfer_raw` *(mốc Raw)* | 33.83% | 18.84% | 38.01% | 23.03% | 48.40% | 13.91% | 24.75% | 28.81% | 100.0% | 100.0% | 0.00 | 1,450 | 2.01s |
+| **`orig_en_llama`** *(Bản 1 giữ nguyên)* | 36.14% | 21.34% | 48.00% | 33.20% | 51.70% | 39.40% | 41.23% | 17.55% | 84.96% | 16.10% | 2.66 | 2,284 | 9.63s |
+| **`orig_en_qwen`** *(Bản 1 + Qwen, EN)* | 36.35% | 18.74% | 44.43% | 26.82% | 51.06% | 29.03% | 35.27% | 9.67% | 82.98% | 14.08% | 2.40 | 1,352 | 9.52s |
+| **`orig_vi_llama`** *(Bản 1 + VI, Llama)* | 47.99% | 34.30% | 47.99% | 34.30% | 51.83% | 39.07% | 41.63% | 1.79% | 82.02% | 14.00% | 1.53 | 2,072 | 10.16s |
+| **`orig_vi_qwen`** *(Bản 1 + Qwen + VI)* | **58.78%** | **43.27%** | **58.88%** | **43.37%** | **55.86%** | **65.89%** | **57.01%** | 8.77% | 83.12% | 14.12% | 2.15 | 1,543 | **7.40s** |
+| *Đối chiếu: `transfer` (`Bản 1 + stop`)* | 36.14% | 21.34% | 48.00% | 33.20% | 51.70% | 39.40% | 41.23% | 17.55% | 84.96% | 16.10% | 1.59 | 1,460 | 6.08s |
+
+- **Xác thực GPU `stall = none` vs `stall = stop`:** `transfer − orig_en_llama` đạt **`+0.00` F1 / `+0.00` EM (`0/0` câu khác biệt) / `+0.00` BoolF1**, còn `stop` giảm **`−40.2%` vòng** (`2.66 → 1.59`), **`−36.1%` token** (`2,284 → 1,460`) và **`−36.9%` thời gian** (`9.63s → 6.08s`).
+- **Hiệu ứng cộng hưởng siêu cộng (*Super-Additive Synergy*):**
+  - Chỉ đổi sang Qwen giữ prompt EN (`orig_en_qwen − orig_en_llama`): F1 `+0.21 pp` `[−1.99, +2.41]`, nhưng **EM tụt `−2.59 pp`** (`p = 0.042`) và **BoolF1 tụt `−3.57 pp`** `[−6.41, −0.64]` (Boolean rớt `39.40% → 29.03%`).
+  - Chỉ đổi prompt VI giữ Mistral/Llama (`orig_vi_llama − orig_en_llama`): Ans F1 tăng `+11.85 pp` nhờ xuất đúng `đúng`/`không`, nhưng **BoolF1 đi ngang `−0.01 pp`** (`48.00% → 47.99%`) và Non-Boolean `+0.13 pp` (do Mistral dừng quá sớm `883/1,003` câu, kéo `SentRec` xuống `82.02%`, và Llama chỉ từ chối `1.79%`).
+  - Kết hợp cả hai (`orig_vi_qwen − orig_en_llama`): **Ans F1 `+22.64 pp`** `[+19.41, +25.84]`, **Ans EM `+21.93 pp`** (`p = 2.41e-35`), **BoolF1 `+10.88 pp`** `[+7.97, +13.88]` — tạo hiệu ứng tương tác thuần **`+14.46 pp` BoolF1** so với tổng tuyến tính (`−3.58 pp`), đồng thời nhanh hơn `−23.2%` và rẻ hơn `−32.4%` token.
+
+### 5.2. Các biến thể của Bản 2 (`origin/main` `stop + titles + cited_reader`) trên `test1003`
+
+| Nhánh (`test1003`, `n = 1,003`) | Ans F1 | Ans EM | BoolF1 | BoolEM | Non-Bool (`701`) | Bool (`302`) BoolF1 | 1-đoạn (`385`) BoolF1 | 2-đoạn (`618`) BoolF1 | Từ chối | SentRec | Ret% | LLM tok | Thời gian |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `titles_orig_reader` *(+ stop + titles, EN)* | 38.95% | 24.93% | 51.61% | 37.59% | 55.73% | 42.05% | 63.53% | 44.18% | 15.55% | 87.14% | 16.49% | **1,387** | **5.17s** |
+| **`cited_reader_vi_llama`** *(+ cited VI)* | **52.55%** | **37.79%** | **52.75%** | **37.99%** | **56.32%** | **44.47%** | 59.24% | **48.71%** | **5.78%** | 87.14% | 16.49% | 1,880 | 16.49s |
+| **`orig_reader_vi_qwen`** *(nén Bản 2 + Qwen VI)* | **62.54%** | **47.06%** | **62.54%** | **47.06%** | **60.09%** | 68.21% | **68.36%** | 58.91% | 8.87% | 87.14% | 16.49% | 1,517 | **5.16s** |
+| *Tham chiếu: `qwen_vi_v2_r3`* | 60.95% | 46.26% | 61.05% | 46.36% | 57.40% | **69.54%** | 62.95% | **59.87%** | 7.98% | **89.18%** | **15.97%** | **1,220** | **4.56s** |
+| *Tham chiếu: `transfer_oracle`* | 46.94% | 30.71% | 63.20% | 46.96% | 67.17% | 53.97% | — | — | 9.57% | 100.0% | 19.33% | 337 | 0.86s |
+
+- **Độ ổn định của `cited_reader_vi_llama` trên 1,003 câu:** `977/1,003` (`97.4%`) `parsed`, `invalid_answer_line = 1.60%` *(thấp hơn mức `1.90%` của MuSiQue Dev)*, `truncated = 1.00%`, `unknown_citations = 2.39%`, `non_bool_english_answer_rate = 1.06%`.
+- **Phân hóa 1-đoạn vs. 2-đoạn của `cited_reader_vi_llama − titles_orig_reader`:**
+  - **2-đoạn đa chặng (`n = 618`):** **BoolF1 `+4.53 pp`** `[+0.37, +8.62]` (`44.18% → 48.71%`, từ chối `22.98% → 6.47%`).
+  - **Ngữ cảnh dài (`n = 494`):** **BoolF1 `+5.15 pp`** `[+0.78, +9.48]` (`46.29% → 51.44%`).
+  - **1-đoạn (`n = 385`):** **F1 `−3.78 pp` / BoolF1 `−4.29 pp`** `[−7.49, −1.17]` do luật ép cụm đáp án ngắn cắt gọn các câu trích xuất span dài kiểu ViQuAD (vd. `februarius trong tiếng Latin → februarius`).
+- **Lý do `orig_reader_vi_qwen` lập đỉnh `62.54% F1` (vượt `qwen_vi_v2_r3` `+1.58 pp` tổng thể, `+2.69 pp` `[+0.01, +5.46]` Non-Boolean, `+5.41 pp` `[+2.39, +8.64]` 1-đoạn):** `qwen_vi_v2_r3` để `context.include_titles = false`, trong khi bộ nén Bản 2 truyền cả **`Title: sentence`** vào ngữ cảnh Reader (`context.include_titles = true`), giúp Qwen định danh thực thể chính xác hơn hẳn và đạt **`+2.13 pp` `[−0.49, +4.83]`** so với `qwen_vi_v2_r3 Raw` (`60.40%`).
+
+### 5.3. Bảng đối chiếu trực tiếp Bản 2 vs. Bản 1 trên cả MuSiQue-Ans (EN) & VIMQA (VI)
+
+#### A. Bảng ghép cặp chính xác Bản 2 vs. Bản 1 trên `VIMQA test1003` (`n = 1,003`, 10,000 bootstrap reps)
+
+| Phép đối chiếu ngang hàng (`Bản 2 − Bản 1`) | Δ Ans F1 `[95% CI]` | Δ BoolF1 `[95% CI]` | Δ Ans EM *(Thắng/Thua, `p`)* | Phân tầng nổi bật (BoolF1) | Δ Chi phí (`Tok` / `Giây`) |
+| :--- | :---: | :---: | :---: | :--- | :---: |
+| **1. Cùng EN gốc, cùng `Mistral/Llama`:**<br>`titles_orig_reader − orig_en_llama` | **`+2.81 pp`** `[+0.91, +4.72]` | **`+3.61 pp`** `[+1.05, +6.14]` | **`+3.59 pp`** *(76/40, `p = 0.0011`)* | Non-Bool `+4.02` · 1-đoạn `+4.67` · Dài `+4.43` | **`−39.3%` / `−46.3%`** |
+| **2. Tổng Bản 2 (VI cited) vs. Bản 1 (EN gốc):**<br>`cited_reader_vi_llama − orig_en_llama` | **`+16.42 pp`** `[+13.43, +19.49]` | **`+4.75 pp`** `[+1.55, +7.94]` | **`+16.45 pp`** *(223/58, `p = 5.6e-24`)* | Non-Bool `+4.62` · 2-đoạn **`+7.48`** · Dài **`+9.58`** | **`−17.7%`** / `+71.2%` |
+| **3. Cùng prompt VI, cùng `Mistral/Llama`:**<br>`cited_reader_vi_llama − orig_vi_llama` *(cô lập kiến trúc Bản 2)* | **`+4.57 pp`** `[+1.56, +7.53]` | **`+4.77 pp`** `[+1.77, +7.73]` | **`+3.49 pp`** *(142/107, `p = 0.031`)* | Non-Bool **`+4.50`** · **2-đoạn `+7.08`** `[+2.89, +11.19]` · `SentRec +5.12` | **`−9.3%`** / `+62.3%` |
+| **4. Cùng Reader `Qwen3-4B` + prompt VI:**<br>`orig_reader_vi_qwen − orig_vi_qwen` *(cô lập bộ nén Bản 2)* | **`+3.76 pp`** `[+1.11, +6.41]` | **`+3.66 pp`** `[+1.01, +6.30]` | **`+3.79 pp`** *(119/81, `p = 0.0087`)* | Non-Bool **`+4.24`** · **1-đoạn `+6.47`** `[+3.18, +9.85]` · `SentRec +4.02` | **`−1.7%` / `−30.3%`** |
+| **5. Bản 1 + Qwen (EN) → Bộ nén Bản 2 + Qwen (VI):**<br>`orig_reader_vi_qwen − orig_en_qwen` | **`+26.19 pp`** `[+23.10, +29.29]` | **`+18.11 pp`** `[+15.12, +21.05]` | **`+28.32 pp`** *(329/45, `p = 1.9e-54`)* | Toàn diện trên mọi tầng | `+12.2%` / **`−45.8%`** |
+
+#### B. Tính nhất quán của từng bước cải tiến qua 2 bộ dữ liệu (MuSiQue-Ans ↔ VIMQA)
+
+| Bước cải tiến từ Bản 1 → Bản 2 | MuSiQue-Ans Dev (`n = 2,417`, EN) | VIMQA Test (`n = 1,003`, VI) | Nhận định tổng quát hóa |
+| :--- | :--- | :--- | :--- |
+| **`+ stop`** | F1 `+0.00` · Vòng `−42.0%` · Tok `−37.1%` · Giây `−39.4%` | F1 `+0.00` *(0/1,003 khác)* · Vòng `−40.2%` · Tok `−36.1%` · Giây `−36.9%` | **Bất biến 100%** qua ngôn ngữ |
+| **`+ paragraph titles`** | EM `+2.03` · F1 `+2.42` (`17.80 → 20.22%`) | EM **`+3.59`** · F1 **`+2.81`** · BoolF1 **`+3.61`** · Giây `−15.0%` | **Carry-over xuất sắc** (cả trên Llama lẫn Qwen) |
+| **`+ revised_cited_facts`** | EM `+1.82` · F1 **`+4.39`** (`20.22 → 24.61%`) · Đọc `1.0 → 11.0s` | Prompt EN: gãy định dạng/dịch ở `pilot60`.<br>Prompt VI (`Llama`): **2-đoạn `+4.53` BoolF1**, **ngữ cảnh dài `+5.15`**, Đọc `0.82 → 12.15s` | **Carry-over rõ ở câu đa chặng** khi bản địa hóa prompt Reader |
+| **Tổng Bản 2 vs. Bản 1** | EM `+3.85` · F1 `+6.81` · Vòng `−44.8%` · Tok `−23.4%` · Giây `+26.7%` | Llama (`cited VI` vs `orig EN`): EM `+16.45` · F1 `+16.42` · BoolF1 `+4.75` · Vòng `−46.1%` · Tok `−17.7%` · Giây `+71.2%`<br>Cùng VI (`cited VI` vs `orig VI`): EM **`+3.49`** · F1 **`+4.57`** · BoolF1 **`+4.77`** · Tok `−9.3%` | **Bản 2 vượt Bản 1 có ý nghĩa thống kê** ở cả 2 dataset & cả khi cố định ngôn ngữ prompt |
+
+---
+
+## 6. Đánh đổi Chi phí & Độ trễ trên `VIMQA test1003`
+
+- **Nhóm nén + đọc gọn (`answer_only`, cap 64):**
+  - `titles_orig_reader` (`1,387` tok, `5.17s`) và `orig_reader_vi_qwen` (`1,517` tok, `5.16s`) đều **cắt gần một nửa thời gian** so với Bản 1 `orig_en_llama` (`9.63s`, `−46.3%`) và cắt `−33.6%` đến `−39.3%` tổng token — mang lại tỷ lệ chất lượng/chi phí tốt nhất.
+- **Nhóm `cited_reader` (`max_new_tokens = 384`):**
+  - Nhờ `stop` cắt giảm mạnh số vòng nén (`2.66 → 1.43`), ngay cả khi `cited_reader_vi_llama` sinh trung bình `159.8` output token/câu, **tổng LLM token (`1,880`) vẫn rẻ hơn Bản 1 (`2,284`, `−17.7%`) và rẻ hơn `orig_vi_llama` (`2,072`, `−9.3%`)**.
+  - Tuy nhiên, thời gian tạo chuỗi sinh dài đẩy `reader_seconds` lên `12.15s` (tổng `16.49s`/câu, gấp `3.2×` so với `titles_orig_reader` và `+71.2%` so với Bản 1).
+
+---
+
+## 7. Khuyến nghị cấu hình cho Báo cáo & Triển khai
+
+1. **Khẳng định chính về khả năng tổng quát hóa của `origin/main`:** Cải tiến chốt cuối trên `origin/main` (**`stop + paragraph titles + revised_cited_facts`**) **KHÔNG bị overfit vào MuSiQue-Ans**. Trên `VIMQA test1003` (`n = 1,003`), phần nén `stop + titles` tự carry-over zero-shot với mức thắng có ý nghĩa thống kê toàn diện, còn `cited_reader` cần bản địa hóa prompt Reader sang tiếng Việt để phát huy đúng lợi thế suy luận đa chặng (`+4.53` đến `+7.08 pp` ở nhóm 2-đoạn).
+2. **Lựa chọn hệ thống theo mục tiêu:**
+   - **Cầu nối so sánh trực tiếp 100% cùng backbone `Mistral-7B / Llama-3-8B`:** `orig_en_llama` (`36.14% F1 / 48.00% BoolF1`) → `titles_orig_reader` (`38.95% / 51.61%`, rẻ & nhanh nhất) → `cited_reader_vi_llama` (`52.55% / 52.75%`, tốt nhất trên Llama, đặc biệt ở 2-đoạn).
+   - **Hệ thống tiếng Việt thực chiến mạnh nhất (chất lượng cao nhất + nhanh):** **`orig_reader_vi_qwen`** (`62.54% F1 / 47.06% EM`, `5.16s`/câu, giữ `16.49%` ngữ cảnh) — gợi ý trực tiếp rằng nếu bật thêm `context.include_titles = true` cho `qwen_vi_v2_r3`, có thể đạt đồng thời cả độ chính xác `≥ 62.5%` lẫn chi phí siêu thấp (`~1,220` tok, `~4.5s`).

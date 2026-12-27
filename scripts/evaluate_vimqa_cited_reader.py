@@ -37,6 +37,10 @@ SPLIT_DEFAULTS = {
 }
 
 KNOWN_BUNDLE_ARMS = (
+    ("orig_en_llama", ("orig_en_llama/predictions.jsonl",)),
+    ("orig_en_qwen", ("orig_en_qwen/predictions.jsonl",)),
+    ("orig_vi_llama", ("orig_vi_llama/predictions.jsonl",)),
+    ("orig_vi_qwen", ("orig_vi_qwen/predictions.jsonl",)),
     ("titles_orig_reader", ("titles_orig_reader/predictions.jsonl",)),
     ("cited_reader", ("cited_reader/predictions.jsonl",)),
     ("cited_reader_vi_llama", ("cited_reader_vi_llama/predictions.jsonl",)),
@@ -46,6 +50,10 @@ KNOWN_BUNDLE_ARMS = (
 
 DISPLAY_ORDER = (
     "transfer_raw",
+    "orig_en_llama",
+    "orig_en_qwen",
+    "orig_vi_llama",
+    "orig_vi_qwen",
     "transfer",
     "titles_orig_reader",
     "cited_reader",
@@ -321,7 +329,8 @@ def print_summary_table(report):
         )
 
     print("\n=== Stratified Breakdown (Non-Boolean / Boolean / 1-Para / 2-Para) ===")
-    focus_arms = [k for k in ("transfer", "titles_orig_reader", "cited_reader",
+    focus_arms = [k for k in ("orig_en_llama", "orig_en_qwen", "orig_vi_llama", "orig_vi_qwen",
+                              "transfer", "titles_orig_reader", "cited_reader",
                               "cited_reader_vi_llama", "orig_reader_vi_qwen", "cited_reader_vi_qwen") if k in arms]
     for stratum_key in ("canonical_boolean", "labeled_paragraphs"):
         if stratum_key not in report["strata"]:
@@ -420,6 +429,16 @@ def main(argv=None):
         def compare_group(group_ids):
             memberships = [[tuple(gold[rid]["exact_gold_title_set"])] for rid in group_ids]
             candidate_pairs = [
+                ("orig_en_llama", "orig_en_qwen"),
+                ("orig_en_llama", "orig_vi_llama"),
+                ("orig_en_llama", "orig_vi_qwen"),
+                ("orig_en_qwen", "orig_vi_qwen"),
+                ("orig_vi_llama", "orig_vi_qwen"),
+                ("orig_en_llama", "transfer"),
+                ("transfer_raw", "orig_en_llama"),
+                ("transfer_raw", "orig_en_qwen"),
+                ("transfer_raw", "orig_vi_llama"),
+                ("transfer_raw", "orig_vi_qwen"),
                 ("transfer", "titles_orig_reader"),
                 ("titles_orig_reader", "cited_reader"),
                 ("transfer", "cited_reader"),
