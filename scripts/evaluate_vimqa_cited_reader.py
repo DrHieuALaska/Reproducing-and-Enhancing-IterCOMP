@@ -46,6 +46,7 @@ KNOWN_BUNDLE_ARMS = (
     ("cited_reader_vi_llama", ("cited_reader_vi_llama/predictions.jsonl",)),
     ("orig_reader_vi_qwen", ("orig_reader_vi_qwen/predictions.jsonl",)),
     ("cited_reader_vi_qwen", ("cited_reader_vi_qwen/predictions.jsonl",)),
+    ("v4_vi_llama", ("v4_vi_llama/predictions.jsonl",)),
     ("v4_vi_qwen", ("v4_vi_qwen/predictions.jsonl",)),
 )
 
@@ -61,6 +62,7 @@ DISPLAY_ORDER = (
     "cited_reader_vi_llama",
     "orig_reader_vi_qwen",
     "cited_reader_vi_qwen",
+    "v4_vi_llama",
     "v4_vi_qwen",
     "qwen_vi_v2_r3",
     "transfer_oracle",
@@ -334,7 +336,7 @@ def print_summary_table(report):
     focus_arms = [k for k in ("orig_en_llama", "orig_en_qwen", "orig_vi_llama", "orig_vi_qwen",
                               "transfer", "titles_orig_reader", "cited_reader",
                               "cited_reader_vi_llama", "orig_reader_vi_qwen", "cited_reader_vi_qwen",
-                              "v4_vi_qwen") if k in arms]
+                              "v4_vi_llama", "v4_vi_qwen") if k in arms]
     for stratum_key in ("canonical_boolean", "labeled_paragraphs"):
         if stratum_key not in report["strata"]:
             continue
@@ -449,6 +451,9 @@ def main(argv=None):
                 ("titles_orig_reader", "cited_reader_vi_llama"),
                 ("transfer", "cited_reader_vi_llama"),
                 ("orig_reader_vi_qwen", "cited_reader_vi_qwen"),
+                ("orig_vi_llama", "v4_vi_llama"),
+                ("cited_reader_vi_llama", "v4_vi_llama"),
+                ("v4_vi_llama", "v4_vi_qwen"),
                 ("orig_vi_qwen", "v4_vi_qwen"),
                 ("cited_reader_vi_qwen", "v4_vi_qwen"),
                 ("qwen_vi_v2_r3", "v4_vi_qwen"),
