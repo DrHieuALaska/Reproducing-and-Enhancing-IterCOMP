@@ -9,6 +9,8 @@ This repository contains the original local IterCOMP reproduction and the final 
 
 See the [final takeaway](output/final_takeaway.md) for the ablations, sentence-level evidence analysis, and cost comparison. The [saved metrics](analysis/final_baseline_results.json) identify the source archives and reports.
 
+See [VIMQA V1 and V4](docs/vimqa.md) for the Vietnamese test results, Kaggle notebooks and local scoring instructions.
+
 ## Full-evaluation notebooks
 
 | Notebook | Configuration |

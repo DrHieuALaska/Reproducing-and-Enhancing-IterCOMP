@@ -1,0 +1,25 @@
+{
+  "dataset": "vimqa",
+  "split": "validation",
+  "count": 1003,
+  "source_sha256": {
+    "default": "513691e3ef702f1ca9f7b9b944ed14751a5a0b71ed284f8bec48c8992fd1e709",
+    "gold_only": "36bb01f12cd11f7f19aa47d6dd59cbacbc69939c7f87793f364264c5aa657da6"
+  },
+  "sentence_separator": " ",
+  "oracle_exact_matches": 1003,
+  "validation_bundle_sha256": null,
+  "validation_median_context_chars": 4677,
+  "seed": 42,
+  "subsets": {
+    "pilot_ids.json": 60,
+    "dry_run_ids.json": 10
+  },
+  "sha256": {
+    "inputs.jsonl": "828fcb611fc62b9613add3db044be025c3833d607191e6208f54c0f6ef53a5dd",
+    "gold.jsonl": "c0a0b0d0007f96d23f85d99cb074021aa8ad2bd91bad146946e79873722bbcec",
+    "sentence_map.jsonl": "b9f9d2c2c5d0e2918a4a0e3db23ecbc9b5ab8dac7840c357486a649d4804662f",
+    "pilot_ids.json": "238028eef849938594a81e835818ce09b0321cf6cf998d65ea27775ade44d11d",
+    "dry_run_ids.json": "6cffd35747350523f1a6a89e12385eec8ef4b0fc926b75bb31012e1e976aa32d"
+  }
+}
