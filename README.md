@@ -9,7 +9,7 @@ This repository contains the original local IterCOMP reproduction and the final 
 
 See the [final takeaway](output/final_takeaway.md) for the ablations, sentence-level evidence analysis, and cost comparison. The [saved metrics](analysis/final_baseline_results.json) identify the source archives and reports.
 
-For VIMQA with Vietnamese Mistral and Llama prompts, see the [V1 and V4 results](docs/vimqa.md) and [paired Kaggle notebook](notebooks/run_vimqa_vi_vi_kaggle.ipynb).
+For Vietnamese experiments, see the [VIMQA results and setup](docs/vimqa.md). The three Kaggle notebooks cover [Raw and Oracle](notebooks/run_vimqa_raw_oracle_full_evaluation_kaggle.ipynb), [Original IterCOMP](notebooks/run_vimqa_itercomp_original_full_evaluation_kaggle.ipynb) and [Titled stop + revised non-compact cited reader](notebooks/run_vimqa_stop_titles_revised_cited_reader_full_evaluation_kaggle.ipynb).
 
 ## Full-evaluation notebooks
 

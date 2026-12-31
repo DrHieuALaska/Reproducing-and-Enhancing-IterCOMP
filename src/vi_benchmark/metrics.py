@@ -1,4 +1,4 @@
-"""Paired answer and evidence scoring for Vietnamese VIMQA V1 and V4."""
+"""Paired answer and evidence scoring for VIMQA baselines and IterCOMP."""
 from collections import Counter, defaultdict
 from statistics import fmean
 import unicodedata

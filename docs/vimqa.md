@@ -1,111 +1,83 @@
-# VIMQA with Vietnamese Mistral and Llama prompts
+# VIMQA with Vietnamese prompts
 
-**V4 improved answer F1 by 3.85 points and returned 29 more exact matches than V1 on the same 1,003 test questions.** The largest gain came on questions with two annotated supporting paragraphs. Both versions kept about one seventh of the original context. The longer V4 responses increased average time per question from 10.16 to 18.58 seconds in the recorded runs.
+**Titled stop + revised non-compact cited reader (V4) scored 52.85 F1 on 1,003 test questions**, 5.06 points above Original IterCOMP (V1) and 4.37 above Raw. Both IterCOMP versions used the same [Vietnamese sentence splitter](../src/itercomp/vi_sentencizer.py). Raw and Oracle each ran once because they use whole paragraphs.
 
-[Run the paired notebook](../notebooks/run_vimqa_vi_vi_kaggle.ipynb) · [Inspect the verified results and model revisions](../analysis/vimqa/vimqa_test1003_v1_v4.json)
+## Three independent Kaggle notebooks
 
-## Answer quality
+| Notebook | What runs | Download |
+|---|---|---|
+| [Raw and Oracle](../notebooks/run_vimqa_raw_oracle_full_evaluation_kaggle.ipynb) | Llama reads all ten paragraphs for Raw and only the annotated supporting paragraphs for Oracle. | `vimqa_test1003_baselines.zip` |
+| [Original IterCOMP (V1)](../notebooks/run_vimqa_itercomp_original_full_evaluation_kaggle.ipynb) | Retrieve sentence bodies and generate a short answer. | `vimqa_test1003_v1.zip` |
+| [Titled stop + revised non-compact cited reader (V4)](../notebooks/run_vimqa_stop_titles_revised_cited_reader_full_evaluation_kaggle.ipynb) | Include titles, stop on stalled retrieval and generate cited facts before answering. | `vimqa_test1003_v4.zip` |
 
-Scores are percentages. Differences are V4 minus V1 in percentage points, computed before rounding. Intervals come from 10,000 paired bootstrap samples of question IDs with seed 42.
+1. From the repository root, run `python scripts/package_vimqa.py` with Python 3.10 or newer. This builds `results/vimqa/vimqa-custom-code.zip` from the working tree. It contains the runner, source code, configurations, prompts, requirements and a file checksum manifest.
+2. Attach this same ZIP as a private Kaggle input to each notebook, either zipped or unpacked. Upload only one copy per notebook. Enable Internet and one or two GPUs. Set the Kaggle secret `HF_TOKEN` with access to Meta-Llama-3-8B-Instruct and, for V1 and V4, Mistral-7B-Instruct-v0.3.
+3. Choose **Run All** in any order. Each notebook fetches the [pinned VIMQA test split](https://huggingface.co/datasets/nguyenlab/vimqa/tree/90a62d96d6577fab170198fd2706f31a50524cac/data) and verifies the Parquet checksum, question order and input checksum.
+4. Save the indicated ZIP from its output folder in `/kaggle/working`. Each archive contains a summary, predictions, configuration and run metadata. Keep the archives private because the predictions include source text.
 
-| Metric | V1 | V4 | Difference | 95% interval |
-|---|---:|---:|---:|---:|
-| Answer F1 | 47.99 | 51.84 | +3.85 | +0.91 to +6.81 |
-| Exact match | 34.30 | 37.19 | +2.89 | −0.10 to +5.88 |
-| Exact answers | 344 | 373 | +29 | |
+On one GPU, Raw and Oracle run sequentially. On two GPUs, each takes one GPU. Each IterCOMP notebook uses one GPU for the whole split or two GPUs for disjoint subsets of 502 and 501 questions. The [runner](../scripts/run_vimqa.py) verifies the subsets and restores release order before scoring. Compression and reading use separate processes so the models can release GPU memory between stages.
 
-V4 earned more F1 credit on 229 questions, less on 182 and the same on 592. It turned 134 incorrect exact matches into correct answers and lost 105 that V1 had answered exactly. The F1 interval is entirely positive. The exact-match interval includes zero, so the evidence for an exact-match improvement is weaker. These intervals reflect question sampling within this test set. They do not measure variation across model seeds or GPU environments.
+Rerun the execution cell with the same settings and GPU count to resume while the checkpoint directory is available. A fresh Kaggle session needs its own checkpoints. A result ZIP is for analysis and excludes intermediate compression data. The custom splitter is now a built-in option, which changes the engine checksum. Keep earlier checkpoints with their original code. The MuSiQue profiles still default to spaCy.
 
-The scorer normalizes Unicode to NFC, folds case, removes punctuation and collapses whitespace. It preserves Vietnamese diacritics. Exact match compares the resulting strings. F1 measures overlap between whitespace-separated tokens, counting duplicates, and averages the score across questions. Boolean synonyms receive no special credit. For example, a response of *Manchester City* for the reference *Manchester City F.C.* earns 0.80 F1 and zero exact-match credit after normalization. V1 returned the shorter answer on question `cd38bdc9`, while V4 returned the full name.
+### Compare new runs locally
 
-## What changed between versions
+Extract the three result ZIPs into `results/vimqa/combined/` so it contains `raw/`, `oracle/`, `v1/` and `v4/`. From the same checkout that built the code ZIP, run the following commands. Scoring needs no GPU.
 
-Each question starts with ten candidate paragraphs. BGE-M3 scores individual sentences using 60% dense and 40% lexical similarity. Each pass selects scores at or above the 90th percentile. Retained sentences accumulate in source order. Mistral-7B-Instruct-v0.3 judges whether the context is sufficient and can request another search. Meta-Llama-3-8B-Instruct reads the final evidence. Both use Vietnamese instructions, greedy decoding and NF4 weights.
+```sh
+python -m pip install -r requirements-vi.txt
+python scripts/run_vimqa.py --score results/vimqa/combined --out results/vimqa/comparison
+```
 
-| Setting | [V1](../configs/itercomp_original.yaml) | [V4](../configs/itercomp_stall_stop_with_titles_revised_cited_reader.yaml) |
+The resulting `results/vimqa/comparison/report.json` includes paired differences and evidence breakdowns. For a local GPU run, install `requirements-gpu.txt` as well and use `python scripts/run_vimqa.py --job v1 --gpus 1`. The other jobs are `baselines` and `v4`. All modes accept `--parquet PATH` for a local copy of the same pinned test file.
+
+## Reference results
+
+The [verified aggregate](../analysis/vimqa/vimqa_test1003_v1_v4.json) comes from the earlier completed sentencizer comparison. It preserves the original prediction checksums, engine and code bundle identifiers, prompt hashes and model revisions. Rechecking the split reproduced all four summary scores. The new splitter matched the saved sentence IDs, text, titles and offsets for all 34,750 segments in each IterCOMP run across 10,030 candidate paragraphs. Raw and Oracle contexts also matched the intended whole paragraphs on every question.
+
+| Method | Exact matches | EM | F1 | Context retained | Seconds per question |
+|---|---:|---:|---:|---:|---:|
+| Raw | 344 | 34.30 | 48.48 | 100.00% | 1.71 |
+| Oracle | 474 | 47.26 | 61.51 | 19.33% | 0.87 |
+| Original IterCOMP (V1) | 338 | 33.70 | 47.79 | 14.02% | 10.32 |
+| Titled stop + revised non-compact cited reader (V4) | 382 | 38.09 | 52.85 | 14.66% | 19.64 |
+
+Oracle uses annotated paragraph flags to isolate the relevant paragraphs. It measures reader performance with privileged selection. The reader never sees gold answers. Ordinary inference gets only question IDs, questions and candidate paragraphs. The [data adapter](../src/vi_benchmark/data.py) creates a separate flags file exclusively for Oracle compression.
+
+Context retention divides total retained context tokens by total full-context tokens within each method, before adding citation IDs. V4 includes titles in both counts. Time includes compression and reading per question and excludes model initialization. Hardware and scheduling affect the timings. V4 generated about 161 reader tokens per question compared with 5 for V1.
+
+### What changes from Original IterCOMP to the titled stop and cited reader configuration
+
+Both versions use BGE-M3 with 60% dense and 40% lexical similarity, keep candidates at or above the 90th percentile and accumulate evidence in source order. Mistral-7B-Instruct-v0.3 uses the same [Vietnamese controller prompt](../configs/prompts/controller_vi_v2.txt). Meta-Llama-3-8B-Instruct answers in Vietnamese. The controller and reader use greedy decoding with NF4 weights.
+
+| Setting | [Original IterCOMP (V1)](../configs/itercomp_original.yaml) | [Titled stop + revised non-compact cited reader (V4)](../configs/itercomp_stall_stop_with_titles_revised_cited_reader.yaml) |
 |---|---|---|
 | Retrieval and context | Sentence bodies | Titles and sentence bodies |
-| Stop condition | Answerable or five passes | Also stop if a follow-up adds no sentence IDs |
-| Reader task | [Short answer](../configs/prompts/reader_vimqa_vi_v2.txt) | [Cited facts and a final answer](../configs/prompts/reader_cited_facts_vi.txt) |
+| Stop condition | Answerable or five passes | Also stop when a follow-up adds no new sentence IDs |
+| Reader instruction | [Short answer](../configs/prompts/reader_vimqa_vi_v2.txt) | [Cited facts and final answer](../configs/prompts/reader_cited_facts_vi.txt) |
 | Generation limit | 64 tokens | 384 tokens |
 
-Both use the [same Vietnamese controller prompt](../configs/prompts/controller_vi_v2.txt) and spaCy sentencizer with the original `en` tokenizer setting. The latter is a segmentation choice. The controller and reader instructions are Vietnamese in both runs. The comparison measures all the changes together. It cannot establish the separate effect of titles, stopping, citations or the longer generation limit.
+The VIMQA runner applies Vietnamese prompts, fixed checkpoint revisions and `vi_sentencizer` with language `vi` to both profiles. The splitter handles abbreviations, numbering and short fragments while preserving the original character offsets. Released sentence boundaries serve as the reference for evidence scoring. Raw and Oracle use the same answer-only reader as V1.
 
-## Where the gains came from
+### Interpreting the differences
 
-| Annotated supporting paragraphs | Questions | V1 F1 | V4 F1 | Difference |
-|---|---:|---:|---:|---:|
-| One | 385 | 58.18 | 59.14 | +0.95 |
-| Two | 618 | 41.63 | 47.29 | +5.66 |
+| Paired comparison | F1 difference in points | 95% paired bootstrap interval |
+|---|---:|---:|
+| V1 − Raw | −0.69 | [−3.33, +1.90] |
+| V4 − Raw | +4.37 | [+1.39, +7.35] |
+| V4 − V1 | +5.06 | [+2.13, +8.02] |
+| Oracle − V4 | +8.66 | [+5.76, +11.57] |
 
-The two-paragraph group contributed about 3.49 of the overall 3.85 F1 points after weighting by group size. Paragraph count describes the annotations. It does not establish how many reasoning steps a question requires.
+V1 retained 14.02% of the context and scored slightly below Raw. Its paired interval includes zero. V4 improved over V1 on 246 questions, declined on 176 and tied on 581. The gain was larger for the 618 questions with two supporting paragraphs (+7.37 points) than for the 385 with one (+1.36 points). The annotations describe paragraph count, which can differ from the number of reasoning steps.
 
 | Evidence measure | V1 | V4 |
 |---|---:|---:|
-| Mean supporting-paragraph recall | 92.77% | 90.08% |
-| All supporting paragraphs represented | 87.14% | 81.56% |
-| Mean supporting-sentence recall | 82.02% | 85.56% |
-| All supporting sentences retained | 70.79% | 74.28% |
+| Mean supporting-paragraph recall | 93.07% | 89.63% |
+| All supporting paragraphs represented | 87.74% | 80.76% |
+| Mean supporting-sentence recall | 81.52% | 84.48% |
+| All supporting sentences retained | 69.59% | 72.38% |
 
-A paragraph counts as represented if any segment from it survives. A supporting sentence counts only when retained segments cover every non-whitespace character in its original span. V4 touched fewer annotated paragraphs on average but more often retained the specific sentences needed within them.
+A paragraph counts when any of its segments survives. A supporting sentence counts only when selected segments cover every non-whitespace character in its original span. V4 covered fewer supporting paragraphs but retained complete supporting sentences more often. V4 alone retained every supporting sentence on 110 questions, while V1 alone did so on 82. The comparison changes titles, stopping behavior, instructions and token limits together, so the gain cannot be attributed to a single change.
 
-| Which version retained every annotated supporting sentence? | Questions | V1 F1 | V4 F1 |
-|---|---:|---:|---:|
-| Both | 637 | 54.73 | 58.87 |
-| V4 only | 108 | 34.35 | 60.91 |
-| V1 only | 73 | 50.40 | 19.27 |
-| Neither | 185 | 31.78 | 35.19 |
+The [scorer](../src/vi_benchmark/metrics.py) normalizes Unicode to NFC, folds case, removes punctuation and collapses whitespace while preserving Vietnamese diacritics. EM compares normalized strings. F1 measures whitespace-token overlap with multiplicity, averaged over all questions. Only the parsed final answer counts for V4. The paired bootstrap resamples matching question IDs 10,000 times with seed 42. The custom splitter was selected after examining this test split, so these comparisons are descriptive.
 
-V4 gained complete sentence coverage on 108 questions and lost it on 73. One loss occurred on question `0d50d86c` about the number of members in the group behind *Harder, Better, Faster, Stronger*. V1 retained all annotated evidence and answered **2**. V4 missed some evidence and abstained. Conversely, even among the 637 questions where both retained all the annotated sentences, V4 scored 4.14 F1 points higher. Extra context, titles and the reader can still affect the answer. These groups describe observed outcomes and cannot isolate their causes.
-
-## Cost and failures
-
-| Measure | V1 | V4 |
-|---|---:|---:|
-| Context tokens retained, pooled | 14.00% | 14.65% |
-| Mean controller iterations | 1.53 | 1.13 |
-| Mean reader output tokens | 5.11 | 159.53 |
-| Mean compression plus reader time | 10.16 s | 18.58 s |
-| Usable answers | 983 | 934 |
-| Abstentions | 18 | 40 |
-| Invalid final answer lines | — | 18 |
-| Truncated responses | — | 9 |
-| Controller JSON errors | 2 | 2 |
-
-V4 stopped on no new evidence 97 times. Its reader generated about 31 times as many tokens per question. Mean end-to-end processing time increased by 83% despite fewer controller iterations. These times exclude model initialization. Retention divides the sum of compressed context tokens by the sum of original context tokens within each version. V4 includes titles in these texts. The ratio excludes instructions, citation markers added for reading and generated tokens.
-
-Both runs kept all 1,003 questions in the denominator. Errors, abstentions and unusable final answers score zero. In 22 V4 responses the parser found a citation ID outside the selected evidence. This diagnostic can overlap other outcomes. It does not invalidate a parsed answer, and a valid sentence ID alone does not establish that the cited fact supports the answer.
-
-## Reproduce from a checkout
-
-Use Python 3.10 or later, a CUDA GPU, Internet access and a Hugging Face token authorized for the Mistral and Llama checkpoints. The runner pins the [VIMQA test release](https://huggingface.co/datasets/nguyenlab/vimqa/tree/90a62d96d6577fab170198fd2706f31a50524cac/data), verifies the downloaded Parquet and reconstructed input checksums, and sends only IDs, questions and candidate paragraphs to inference. Answer labels and supporting facts stay in the scoring process.
-
-### Kaggle
-
-1. From the repository root, create the code bundle with the command below.
-2. Import the [notebook](../notebooks/run_vimqa_vi_vi_kaggle.ipynb) and attach the ZIP as a Kaggle dataset. Enable Internet, GPU and the `HF_TOKEN` secret. No separate data upload is required.
-3. Run all cells. Two GPUs run the versions concurrently. One GPU runs them sequentially. Rerun the execution cell to resume while the working directory persists.
-
-```bash
-git archive --format=zip -o vimqa-code.zip HEAD configs src scripts requirements.txt requirements-gpu.txt requirements-vi.txt
-```
-
-### Command line
-
-In a CUDA environment with PyTorch installed and `HF_TOKEN` set, run these commands from the repository root. Set `--gpus 2` to run both versions concurrently.
-
-```bash
-python -m pip install -r requirements-gpu.txt -r requirements-vi.txt
-python scripts/run_vimqa.py --gpus 1 --out results/vimqa/vi_vi
-```
-
-The runner writes `report.json` and `vimqa_test1003_vi_vi.zip`. The latter contains both prediction sets and their run metadata. Keep this ZIP private. The tracked results contain aggregate measurements and hashes. New runs can vary with the GPU and software environment.
-
-To re-score an extracted run on CPU, use the two directories containing `predictions.jsonl` and `run_metadata.json` in V1, V4 order. The scorer checks both model configurations, prompt hashes, engine source, question order and prediction checksums.
-
-```bash
-python -m pip install -r requirements-vi.txt
-python scripts/run_vimqa.py --score results/vimqa/vi_vi/v1 results/vimqa/vi_vi/v4 --out results/vimqa/rescored
-```
-
-To use an existing copy of the pinned test file, append `--parquet /path/to/test-00000-of-00001.parquet` to either command. The same checksum checks apply.
+Raw had 48 abstentions and Oracle had 5. V1 had 19 abstentions and 2 errors. V4 had 40 abstentions, 19 invalid answer lines, 6 truncated outputs and 2 errors. Each of these outcomes scored zero and remained in the denominator. V4 also produced 22 responses containing unknown citation IDs, tracked separately from answer scoring.

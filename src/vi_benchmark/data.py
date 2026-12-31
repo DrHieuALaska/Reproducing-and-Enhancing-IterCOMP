@@ -1,4 +1,4 @@
-"""Build the exact VIMQA test inputs. Labels stay in memory for scoring only."""
+"""Build the exact VIMQA test inputs. Only the Oracle selector receives support flags."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -62,3 +62,17 @@ def prepare(directory, parquet=None):
     path.write_bytes(data)
     load_inputs(path)  # Strictly reject any extra fields before invoking inference.
     return path, labels
+
+
+def oracle_file(inputs, labels):
+    """Give only the Oracle selector paragraph flags, never the reference answer."""
+    from itercomp.dataset import read_jsonl
+
+    path = inputs.with_name("oracle_support.jsonl")
+    with path.open("w", encoding="utf-8") as stream:
+        for sample in read_jsonl(inputs):
+            support = {idx for idx, _ in labels[sample["id"]]["support"]}
+            for paragraph in sample["paragraphs"]:
+                paragraph["is_supporting"] = paragraph["idx"] in support
+            stream.write(json.dumps(sample, ensure_ascii=False) + "\n")
+    return path

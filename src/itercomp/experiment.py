@@ -24,7 +24,7 @@ def _details(config, inputs, hashes):
     return {"inputs_path": str(Path(inputs).resolve()), "config": asdict(config),
             "prompt_hashes": hashes, "environment": environment_info(),
             "reproduction_assumptions": ["Mistral controller and instruction-tuned Llama reader variants are choices",
-                                        "spaCy blank-language sentencizer; body-only scoring/rendering by default",
+                                        f"Configured sentence splitter for IterCOMP: {config.decomposition.strategy}",
                                         "linear percentiles; source ordering; initial pass counts as iteration one",
                                         "No warmup; no caches across samples; exact reader abstention sentinel"]}
 

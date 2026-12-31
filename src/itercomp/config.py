@@ -139,8 +139,11 @@ class Config:
             raise ValueError("reader_format must be answer_only or revised_cited_facts")
         if self.context.order != "source" or not self.context.separator:
             raise ValueError("Use source ordering and a nonempty separator")
-        if self.decomposition.strategy != "spacy_sentencizer":
-            raise ValueError("Only non-overlapping spaCy sentencizer is implemented")
+        if self.decomposition.strategy == "vi_sentencizer":
+            if self.decomposition.language != "vi":
+                raise ValueError("vi_sentencizer requires language vi")
+        elif self.decomposition.strategy != "spacy_sentencizer":
+            raise ValueError("Unknown sentence decomposition strategy")
         if self.embedding.backend not in ("bge_m3", "mock"):
             raise ValueError("Unknown embedding backend")
         if self.embedding.dtype not in ("float32", "float16", "bfloat16"):
