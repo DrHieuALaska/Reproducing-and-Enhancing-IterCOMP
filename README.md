@@ -5,7 +5,7 @@ This repository contains the original local IterCOMP reproduction and the final 
 | Run | Calibration EM / F1 (150) | Held-out EM / F1 (2,417) |
 |---|---:|---:|
 | Original reproduction | 10.00 / 13.96 | 12.78 / 17.80 |
-| Final baseline | 18.67 / 25.74 | 16.63 / 24.61 |
+| Final baseline | 18.67 / 25.74 | 16.67 / 24.66 |
 
 See the [final takeaway](output/final_takeaway.md) for the ablations, sentence-level evidence analysis, and cost comparison. The [saved metrics](analysis/final_baseline_results.json) identify the source archives and reports.
 

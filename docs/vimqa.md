@@ -1,6 +1,6 @@
 # VIMQA with Vietnamese prompts
 
-**Titled stop + revised non-compact cited reader (V4) scored 52.85 F1 on 1,003 test questions**, 5.06 points above Original IterCOMP (V1) and 4.37 above Raw. Both IterCOMP versions used the same [Vietnamese sentence splitter](../src/itercomp/vi_sentencizer.py). Raw and Oracle each ran once because they use whole paragraphs.
+**Titled stop + revised non-compact cited reader (V4) scored 53.74 F1 on 1,003 test questions**, 5.95 points above Original IterCOMP (V1) and 5.26 above Raw. Both IterCOMP versions used the same [Vietnamese sentence splitter](../src/itercomp/vi_sentencizer.py). Raw and Oracle each ran once because they use whole paragraphs.
 
 ## Three independent Kaggle notebooks
 
@@ -39,7 +39,7 @@ The [verified aggregate](../analysis/vimqa/vimqa_test1003_v1_v4.json) comes from
 | Raw | 344 | 34.30 | 48.48 | 100.00% | 1.71 |
 | Oracle | 474 | 47.26 | 61.51 | 19.33% | 0.87 |
 | Original IterCOMP (V1) | 338 | 33.70 | 47.79 | 14.02% | 10.32 |
-| Titled stop + revised non-compact cited reader (V4) | 382 | 38.09 | 52.85 | 14.66% | 19.64 |
+| Titled stop + revised non-compact cited reader (V4) | 395 | 39.38 | 53.74 | 14.66% | 19.64 |
 
 Oracle uses annotated paragraph flags to isolate the relevant paragraphs. It measures reader performance with privileged selection. The reader never sees gold answers. Ordinary inference gets only question IDs, questions and candidate paragraphs. The [data adapter](../src/vi_benchmark/data.py) creates a separate flags file exclusively for Oracle compression.
 
@@ -63,11 +63,11 @@ The VIMQA runner applies Vietnamese prompts, fixed checkpoint revisions and `vi_
 | Paired comparison | F1 difference in points | 95% paired bootstrap interval |
 |---|---:|---:|
 | V1 − Raw | −0.69 | [−3.33, +1.90] |
-| V4 − Raw | +4.37 | [+1.39, +7.35] |
-| V4 − V1 | +5.06 | [+2.13, +8.02] |
-| Oracle − V4 | +8.66 | [+5.76, +11.57] |
+| V4 − Raw | +5.26 | [+2.33, +8.25] |
+| V4 − V1 | +5.95 | [+3.03, +8.89] |
+| Oracle − V4 | +7.77 | [+4.90, +10.64] |
 
-V1 retained 14.02% of the context and scored slightly below Raw. Its paired interval includes zero. V4 improved over V1 on 246 questions, declined on 176 and tied on 581. The gain was larger for the 618 questions with two supporting paragraphs (+7.37 points) than for the 385 with one (+1.36 points). The annotations describe paragraph count, which can differ from the number of reasoning steps.
+V1 retained 14.02% of the context and scored slightly below Raw. Its paired interval includes zero. V4 improved over V1 on 250 questions, declined on 164 and tied on 589. The gain was larger for the 618 questions with two supporting paragraphs (+7.93 points) than for the 385 with one (+2.76 points). The annotations describe paragraph count, which can differ from the number of reasoning steps.
 
 | Evidence measure | V1 | V4 |
 |---|---:|---:|
@@ -80,4 +80,4 @@ A paragraph counts when any of its segments survives. A supporting sentence coun
 
 The [scorer](../src/vi_benchmark/metrics.py) normalizes Unicode to NFC, folds case, removes punctuation and collapses whitespace while preserving Vietnamese diacritics. EM compares normalized strings. F1 measures whitespace-token overlap with multiplicity, averaged over all questions. Only the parsed final answer counts for V4. The paired bootstrap resamples matching question IDs 10,000 times with seed 42. The custom splitter was selected after examining this test split, so these comparisons are descriptive.
 
-Raw had 48 abstentions and Oracle had 5. V1 had 19 abstentions and 2 errors. V4 had 40 abstentions, 19 invalid answer lines, 6 truncated outputs and 2 errors. Each of these outcomes scored zero and remained in the denominator. V4 also produced 22 responses containing unknown citation IDs, tracked separately from answer scoring.
+Raw had 48 abstentions and Oracle had 5. V1 had 19 abstentions and 2 errors. V4 had 42 abstentions, 4 invalid answer lines, 6 truncated outputs and 2 errors. Each of these outcomes scored zero and remained in the denominator. V4 also produced 22 responses containing unknown citation IDs, tracked separately from answer scoring.

@@ -1,6 +1,6 @@
 # IterCOMP final takeaway
 
-**Current baseline: `stop_titled_revised_non_compact_reader`.** Compared with our original IterCOMP reproduction, answer F1 rose from **13.96 to 25.74** on calibration and from **17.80 to 24.61** on the held-out evaluation set. Early stopping reduced compression work, paragraph titles improved evidence coverage on calibration, and the cited reader improved answer scores on identical saved evidence. The final system uses fewer LLM tokens overall than the original reproduction, but takes longer per question because it generates an evidence trace before answering.
+**Current baseline: `stop_titled_revised_non_compact_reader`.** Compared with our original IterCOMP reproduction, answer F1 rose from **13.96 to 25.74** on calibration and from **17.80 to 24.66** on the held-out evaluation set. Early stopping reduced compression work, paragraph titles improved evidence coverage on calibration, and the cited reader improved answer scores on identical saved evidence. The final system uses fewer LLM tokens overall than the original reproduction, but takes longer per question because it generates an evidence trace before answering.
 
 ## Architecture changes
 
@@ -22,12 +22,12 @@ Scores are percentages from the repository scorer. Calibration uses 150 training
 | Original IterCOMP reproduction | 10.00 | 13.96 | 12.78 | 17.80 |
 | + `stop` | 10.00 | 13.96 | 12.78 (replay) | 17.80 (replay) |
 | + paragraph titles, original reader | 14.00 | 18.96 | 14.81 | 20.22 |
-| + revised non-compact cited reader **(current)** | **18.67** | **25.74** | **16.63** | **24.61** |
-| **Current minus original, points** | **+8.67** | **+11.78** | **+3.85** | **+6.81** |
+| + revised non-compact cited reader **(current)** | **18.67** | **25.74** | **16.67** | **24.66** |
+| **Current minus original, points** | **+8.67** | **+11.78** | **+3.89** | **+6.85** |
 
 - **Early stopping saved work.** On calibration, `stop` preserved the selected evidence and answers for all 150 questions while reducing mean passes from **4.47 to 2.62**. A separate offline replay of the original evaluation traces preserved the EM and F1 of all 2,417 questions and reduced mean passes from **4.24 to 2.46**. [Evaluation replay](../analysis/stall_stop_replay_dev.json)
 - **Titles improved evidence selection.** The paired calibration change earned **+4.00 EM and +5.00 F1 points**, with paragraph support F1 rising from **39.20 to 46.88**. Title-aware sentence scoring and title access in the prompts were introduced together. [Title comparison](stop_with_titles_baseline_analysis.md)
-- **The reader alone improved answers.** On identical titled contexts, it earned **+4.00 EM and +6.12 F1 points** on calibration when blank answers receive zero credit in both arms. On evaluation it earned **+1.82 EM and +4.39 F1 points**, with **192 new exact answers and 148 losses**. Explicit abstentions fell from **1,398 to 858**. The final evaluation recorded **46 invalid answer lines and 5 truncation flags**. The answerable-only split measures false abstentions and QA accuracy here. Answerability on unanswerable questions remains unmeasured. [Saved calibration results](../analysis/final_baseline_results.json) · [Evaluation notebook](../notebooks/run_stop_titles_revised_cited_reader_full_evaluation_kaggle.ipynb)
+- **The reader alone improved answers.** On identical titled contexts, it earned **+4.00 EM and +6.12 F1 points** on calibration when blank answers receive zero credit in both arms. On evaluation it earned **+1.86 EM and +4.43 F1 points**, with **192 new exact answers and 147 losses**. Explicit abstentions fell from **1,398 to 888**. The final evaluation recorded **14 invalid answer lines and 5 truncation flags** after normalizing tagged `ANSWER:` fields. The answerable-only split measures false abstentions and QA accuracy here. Answerability on unanswerable questions remains unmeasured. [Saved calibration results](../analysis/final_baseline_results.json) · [Evaluation notebook](../notebooks/run_stop_titles_revised_cited_reader_full_evaluation_kaggle.ipynb)
 
 The standard calibration scorer awarded one normalized blank match in both the original and final runs. With blank credit set to zero, the original is **9.33 EM / 13.30 F1** and the final baseline is **18.00 EM / 25.07 F1**. The overall improvement is the same in points.
 
@@ -61,7 +61,7 @@ Split-level means are per question. Token-weighted retention divides total compr
 
 The final reader and original reader on the titled evaluation contexts both received the same **490 tokens of evidence** on average. The revised prompt and response increased reader usage from **558 input + 5 output** to **705 input + 149 output** tokens. Compared with the original reproduction, the final pipeline used about **23% fewer total LLM tokens** on evaluation while taking about **4.05 seconds longer** per question.
 
-The published IterCOMP dev result is **16.67 EM / 27.36 F1**, with a reported compressed-to-raw ratio of **0.14**. Our final local result is **0.04 EM points and 2.75 F1 points below** that reference and retains **20.61%** by our token-weighted calculation. The local checkpoint choices, tokenization, and ratio aggregation limit direct comparison with the paper. The experiment establishes an improvement over our own reproduction. [Paper comparison notes](../analysis/paper_reproduction_comparison.json) · [IterCOMP paper](https://aclanthology.org/2026.acl-long.1559.pdf)
+The published IterCOMP dev result is **16.67 EM / 27.36 F1**, with a reported compressed-to-raw ratio of **0.14**. Our final local result matches that reference in EM and is **2.70 F1 points below** it, retaining **20.61%** by our token-weighted calculation. The local checkpoint choices, tokenization, and ratio aggregation limit direct comparison with the paper. The experiment establishes an improvement over our own reproduction. [Paper comparison notes](../analysis/paper_reproduction_comparison.json) · [IterCOMP paper](https://aclanthology.org/2026.acl-long.1559.pdf)
 
 ## Run records
 

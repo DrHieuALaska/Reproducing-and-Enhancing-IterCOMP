@@ -54,6 +54,44 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(row["predicted_answer"], "")
         self.assertEqual(row["reader_parse_status"], "truncated")
 
+    def test_cited_reader_unbiased_tag_normalization_and_strict_conflicts(self):
+        backend = MockBackend([])
+        reader = Reader(backend, "$question\n$context")
+
+        def run(raw, selected, finish="stop"):
+            backend.generate = lambda messages: GenerationResult(raw, 20, 25, 0, finish)
+            return reader.cited_answer("Q?", "C", selected, max_new_tokens=384)
+
+        # 1. Bare Answer: header or citation-only Answer: [p0_s1] does not shadow ANSWER: <value>
+        r1 = run("Fact [p0_s1]\nAnswer:\nANSWER: Ôxy", ["p0_s1"])
+        self.assertEqual((r1["reader_parse_status"], r1["predicted_answer"]), ("parsed", "Ôxy"))
+        r2 = run("Fact [p0_s1]\nAnswer: [p0_s1]\nAnswer: Đúng", ["p0_s1"])
+        self.assertEqual((r2["reader_parse_status"], r2["predicted_answer"]), ("parsed", "Đúng"))
+
+        # 2. ANSWER: MISSING + ANSWER: INSUFFICIENT_INFORMATION collapses to abstained and keeps missing detail
+        r3 = run("Fact [p1_s0]\nANSWER: MISSING: relation X\nANSWER: INSUFFICIENT_INFORMATION", ["p1_s0"])
+        self.assertEqual(r3["reader_parse_status"], "parsed")
+        self.assertTrue(r3["reader_abstained"])
+        self.assertEqual(r3["predicted_answer"], "")
+        self.assertEqual(r3["reader_missing_links"], ["relation X"])
+
+        # 3. Symmetric inline/bracketed ANSWER: <val> and nested "The answer is: ANSWER: <val>"
+        r4 = run("1. Bridge is in Venice [p6_s0]. [ANSWER: Rialto Bridge]", ["p6_s0"])
+        self.assertEqual((r4["reader_parse_status"], r4["predicted_answer"]), ("parsed", "Rialto Bridge"))
+        r5 = run("Fact [p1_s0]\nThe answer is: ANSWER: 1889", ["p1_s0"])
+        self.assertEqual((r5["reader_parse_status"], r5["predicted_answer"]), ("parsed", "1889"))
+
+        # 4. Standalone Tier-1 ANSWER: overrides inline [ANSWER: Same entity] and prose "The answer is: <sentence>"
+        r6 = run("1. Org match [p8_s0]. [ANSWER: Same entity]\nThe answer is: Long sentence.\nANSWER: England", ["p8_s0"])
+        self.assertEqual((r6["reader_parse_status"], r6["predicted_answer"]), ("parsed", "England"))
+        self.assertEqual(r6["reader_cited_sentence_ids"], ["p8_s0"])
+
+        # 5. Conflicting ANSWER: lines and untagged natural-language prose stay invalid_answer_line (unbiased)
+        r7 = run("Fact [p3_s0]\nANSWER: INSUFFICIENT_INFORMATION\nIf we assume link:\nANSWER: 2013", ["p3_s0"])
+        self.assertEqual((r7["reader_parse_status"], r7["predicted_answer"]), ("invalid_answer_line", ""))
+        r8 = run("1. Fact [p7_s0]\nFrom these facts, we can conclude that the president is Francisco Guterres.", ["p7_s0"])
+        self.assertEqual((r8["reader_parse_status"], r8["predicted_answer"]), ("invalid_answer_line", ""))
+
     def test_sentence_offsets_abbreviations_unicode_empty(self):
         s = input_sample({"id": "SECRET_ID", "question": "Q?", "paragraphs": [
             {"idx": 9, "title": "T", "paragraph_text": "Dr. Smith visited Hà Nội.  She stayed!\nReally?"},
